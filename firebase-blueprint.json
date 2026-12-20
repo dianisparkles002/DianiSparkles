@@ -1,0 +1,155 @@
+{
+  "entities": {
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "Editable section content for Diani Sparkles website pages and catering configuration.",
+      "type": "object",
+      "properties": {
+        "sectionKey": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "payload": {
+          "type": "object"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["sectionKey", "payload", "updatedAt", "updatedBy"]
+    },
+    "MenuChunk": {
+      "title": "MenuChunk",
+      "description": "Grouped menu items (drinks, spirits, kitchen, breakfast, catering) to minimize Firestore read units.",
+      "type": "object",
+      "properties": {
+        "chunkKey": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "items": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["chunkKey", "items", "updatedAt", "updatedBy"]
+    },
+    "TableReservation": {
+      "title": "TableReservation",
+      "description": "Customer table reservation submission from homepage or contact page.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 9, "maxLength": 30 },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "time": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "guests": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "status": {
+          "type": "string",
+          "enum": ["new", "confirmed", "cancelled", "completed"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "date", "time", "guests", "status", "createdAt"]
+    },
+    "RoomEnquiry": {
+      "title": "RoomEnquiry",
+      "description": "Customer accommodation enquiry for Ocean Breeze rooms.",
+      "type": "object",
+      "properties": {
+        "roomType": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "guests": { "type": "number" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 9, "maxLength": 30 },
+        "checkIn": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "checkOut": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "message": { "type": "string", "maxLength": 1200 },
+        "status": {
+          "type": "string",
+          "enum": ["new", "confirmed", "cancelled", "completed"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomType", "guests", "name", "phone", "checkIn", "checkOut", "status", "createdAt"]
+    },
+    "CateringQuote": {
+      "title": "CateringQuote",
+      "description": "Customer catering quote request or admin-drafted catering quotation.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 9, "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 160 },
+        "eventType": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "guests": { "type": "number" },
+        "preferredPackage": { "type": "string", "maxLength": 120 },
+        "dietaryNeeds": { "type": "string", "maxLength": 500 },
+        "budgetRange": { "type": "string", "maxLength": 120 },
+        "addons": { "type": "array" },
+        "selectedItems": { "type": "array" },
+        "message": { "type": "string", "maxLength": 2000 },
+        "status": {
+          "type": "string",
+          "enum": ["new", "quoted", "confirmed", "cancelled", "completed"]
+        },
+        "quotedTotal": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "eventType", "date", "location", "guests", "status", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin account entry.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["owner", "editor"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_content/{docId}": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Publicly readable editable content sections; admin-only writes."
+    },
+    "/menu_chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/MenuChunk" },
+      "description": "Publicly readable grouped menu items; admin-only writes."
+    },
+    "/reservations/{reservationId}": {
+      "schema": { "$ref": "#/entities/TableReservation" },
+      "description": "Public create for table bookings; admin-only read/update/delete."
+    },
+    "/room_enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/RoomEnquiry" },
+      "description": "Public create for accommodation enquiries; admin-only read/update/delete."
+    },
+    "/catering_quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/CateringQuote" },
+      "description": "Public create for catering quote requests; admin-only read/update/delete."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role records; admin-only read/write."
+    }
+  }
+}

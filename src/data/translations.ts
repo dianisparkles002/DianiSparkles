@@ -1,0 +1,458 @@
+import { Language } from '../types';
+
+export const UI_COPY = {
+  en: {
+    skipToContent: 'Skip to main content',
+    nav: {
+      home: 'Home',
+      menu: 'Menu',
+      rooftop: 'Rooftop bar',
+      rooms: 'Rooms',
+      catering: 'Catering',
+      events: 'Events',
+      gallery: 'Gallery',
+      carWash: 'Car wash',
+      contact: 'Contact',
+      reserve: 'Reserve a table',
+    },
+    actions: {
+      seeMenu: 'See the menu',
+      reserveTable: 'Reserve a table',
+      orderWhatsApp: 'Order on WhatsApp',
+      callNow: 'Call now',
+      whatsapp: 'WhatsApp',
+      callToOrder: 'Call to order',
+      addToOrder: 'Add to order',
+      viewOrder: 'View order',
+      sendOrderWhatsApp: 'Send order on WhatsApp',
+      clearBasket: 'Clear basket',
+      requestQuote: 'Request a quote',
+      exploreCatering: 'Explore catering',
+      downloadPdf: 'Download catalogue (PDF)',
+      choosePackage: 'Choose this package',
+      addToQuote: 'Add to quote',
+      openMaps: 'Open in Google Maps',
+      sendReservation: 'Send table reservation',
+      sendRoomEnquiry: 'Send room enquiry',
+      sendQuote: 'Send quote request',
+      showAllItems: 'Show all items',
+      showPastEvents: 'Show past events',
+      hidePastEvents: 'Hide past events',
+      viewFullGallery: 'View full gallery',
+      allEvents: 'All events',
+      browseFullMenu: 'Browse full menu',
+      close: 'Close',
+      save: 'Save',
+      back: 'Back',
+    },
+    home: {
+      everythingTitle: 'Everything in one coastal spot',
+      everythingSub:
+        'From sunrise breakfast on the rooftop to fresh Indian Ocean seafood, relaxed stays, event catering and on-site car care.',
+      favoritesTitle: 'Guest favourites from the kitchen',
+      favoritesSub:
+        'Freshly prepared to order in Mvindeni. Tap any dish for full details or add straight to your WhatsApp order.',
+      cateringBannerTitle:
+        'Weddings, corporate events, packed meals and private chefs',
+      cateringBannerSub:
+        'Bringing the warmth and flavours of Diani Sparkles directly to your beach ceremony, villa, office or celebration across Kwale County.',
+      eventsTitle: 'Upcoming events',
+      eventsEmpty:
+        "New events are being planned. Check back soon or message us on WhatsApp for this week's schedule.",
+      galleryTitle: 'Life at Diani Sparkles',
+      reserveTitle: 'Reserve a table',
+      reserveNote: 'No prepayment required. We confirm directly via phone or WhatsApp.',
+    },
+    menu: {
+      title: 'Food & drinks menu',
+      intro:
+        'Freshly prepared to order. Tap any item for full details, or add straight to your WhatsApp order.',
+      searchPlaceholder: 'Search dishes, drinks or ingredients…',
+      empty: 'No menu items match your search or filter.',
+      filters: {
+        all: 'All items',
+        vegetarian: 'Vegetarian',
+        vegan: 'Vegan',
+        halal: 'Halal',
+        'gluten-free': 'Gluten-free',
+        spicy: 'Spicy',
+        alcohol: 'Contains alcohol',
+      },
+      ingredientsNotes: 'Ingredients & serving notes',
+      portion: 'Portion',
+      sizePrice: 'Size / price option',
+      chooseAccompaniment: 'Choose your accompaniment',
+      yourOrder: 'Your order',
+      orderEmpty: 'Your order basket is empty. Add dishes or drinks to send via WhatsApp.',
+      orderNotes: 'Order notes (optional)',
+      orderNotesPlaceholder: 'Allergies, spice level, pickup time or delivery note…',
+      total: 'Total',
+      cateringCrossLink: 'Planning a group gathering or celebration? Explore our full Catering Services.',
+    },
+    rooftop: {
+      title: 'The Rooftop Bar',
+      sunriseTitle: 'Early risers & sunrise views',
+      sunriseBody:
+        'Start the day above Mvindeni with fresh Swahili breakfast, spiced Kenyan masala chai and quiet golden light over the palm canopy towards Diani Beach.',
+      sunsetTitle: 'Sunset sessions & cocktails',
+      sunsetBody:
+        'When the coastal breeze cools, gather upstairs for cold beers, signature Dawa and Blue Lagoon cocktails, grilled bites and warm evening skies.',
+      viewsTitle: 'Views from upstairs',
+      selectionTitle: 'From the rooftop bar',
+    },
+    rooms: {
+      title: 'Accommodation on Diani Beach',
+      intro:
+        'Clean, breezy rooms in Mvindeni with private balconies and sunrise views. Rates and availability are confirmed directly after your enquiry — no online payment required.',
+      perNight: 'per night',
+      from: 'From',
+      enquiryTitle: 'Room enquiry',
+      roomType: 'Room type',
+      guests: 'Number of guests',
+      checkIn: 'Check-in date',
+      checkOut: 'Check-out date',
+      message: 'Message (optional)',
+    },
+    events: {
+      title: 'Events & gatherings',
+      intro:
+        'Trivia nights, community awareness walks, acoustic live music and weekend coastal specials.',
+      upcoming: 'Upcoming events',
+      upcomingEmpty:
+        'No upcoming events posted yet — check back soon or chat with us on WhatsApp.',
+      past: 'Past events',
+      cateringPromo: 'Hosting your own celebration in Diani or Kwale? Ask about Diani Sparkles Catering.',
+    },
+    gallery: {
+      title: 'Photo gallery',
+      intro: 'Snapshots of our kitchen, rooftop bar, rooms, catering setups, community nights and car wash.',
+      filters: {
+        all: 'All',
+        food: 'Food',
+        drinks: 'Drinks',
+        rooftop: 'Rooftop',
+        rooms: 'Rooms',
+        events: 'Events',
+        catering: 'Catering',
+        'car-wash': 'Car wash',
+      },
+    },
+    carWash: {
+      title: 'On-site car wash',
+      intro:
+        'Leave your vehicle with our team while you enjoy a meal, drink or rooftop sunset.',
+      bookWhatsApp: 'Book on WhatsApp',
+    },
+    contact: {
+      title: 'Visit or contact us',
+      intro:
+        'Right on Diani Beach, Kwale County, Kenya. Walk in, call or send us a WhatsApp message.',
+      hours: 'Opening hours',
+      phone: 'Phone',
+      whatsapp: 'WhatsApp',
+      email: 'Email',
+      address: 'Address',
+      followUs: 'Follow us',
+    },
+    forms: {
+      name: 'Full name',
+      phone: 'Phone / WhatsApp',
+      email: 'Email address',
+      date: 'Date',
+      time: 'Preferred time',
+      guests: 'Number of guests',
+      notes: 'Notes (optional)',
+      phoneError: 'Please enter a valid Kenyan phone number (e.g. 0712 345 678 or +254 110 707 964).',
+      requiredError: 'Please complete all required fields.',
+      dateOrderError: 'Check-out date must be after check-in date.',
+      successReservation:
+        'Asante! Your table reservation request has been saved. You can also send a quick confirmation on WhatsApp below.',
+      successRoom:
+        'Asante! Your room enquiry has been received. Our team will confirm availability and rates shortly.',
+      successQuote:
+        'Asante! Your catering quote request is saved. We will send an itemised quotation shortly, or tap below to continue on WhatsApp.',
+      errorSubmit: 'We could not save your request right now. Please message us directly on WhatsApp or call.',
+    },
+    footer: {
+      blurb:
+        'Diani Sparkles Bar, Restaurant & Accommodation serves fresh Indian Ocean seafood, sunrise rooftop breakfasts, sunset cocktails, comfortable rooms, full-service catering and on-site car care in Mvindeni, Diani Beach.',
+      explore: 'Explore',
+      reachUs: 'Find & reach us',
+      rights: '© 2026 Diani Sparkles Bar, Restaurant & Accommodation. All rights reserved.',
+      adminPortal: 'Owner admin',
+    },
+    catering: {
+      subnav: {
+        overview: 'Overview',
+        services: 'Services',
+        menu: 'Menu catalogue',
+        packages: 'Packages',
+        pricing: 'Pricing & terms',
+        howToBook: 'How to book',
+        quote: 'Request a quote',
+      },
+      placeholderBanner:
+        'Placeholder price: subject to confirmation — final rates depend on menu, guest count and venue logistics.',
+      confirmedBanner:
+        'Confirmed rates — ask for a tailored quotation for exact event dates and custom requests.',
+      howItWorksTitle: 'How it works',
+      steps: [
+        { num: '01', title: 'Enquire', body: 'Share your date, guest count and preferred service via our form or WhatsApp.' },
+        { num: '02', title: 'Consultation & menu', body: 'Pick courses, dietary options and serving style with our kitchen team.' },
+        { num: '03', title: 'Quotation & deposit', body: 'Receive an itemised quote and confirm your date with a deposit.' },
+        { num: '04', title: 'Setup & service', body: 'On-time delivery, warm hospitality, cleanup and balance settlement.' },
+      ],
+      testimonialsTitle: 'Client notes',
+      faqTitle: 'Frequently asked questions',
+    },
+    services: {
+      restaurant: {
+        title: 'Bar & restaurant',
+        desc: 'Swahili breakfasts, fresh catch seafood, nyama choma, pizzas, pastas and cold drinks prepared to order.',
+      },
+      rooftop: {
+        title: 'Rooftop bar',
+        desc: 'Breezy upstairs deck for sunrise chai, golden-hour cocktails, craft Dawa and relaxed evening sessions.',
+      },
+      rooms: {
+        title: 'Accommodation',
+        desc: 'Comfortable rooms with private balconies, air conditioning options and calm Mvindeni sunrise views.',
+      },
+      catering: {
+        title: 'Catering services',
+        desc: 'Beach weddings, corporate lunches, villa private chefs, buffets and packed safari meal boxes.',
+      },
+      carWash: {
+        title: 'On-site car wash',
+        desc: 'Body washes, vacuuming, interior detailing and under-wash care while you dine or unwind.',
+      },
+    },
+  },
+  sw: {
+    skipToContent: 'Ruka hadi maudhui makuu',
+    nav: {
+      home: 'Nyumbani',
+      menu: 'Menyu',
+      rooftop: 'Baa ya juujuu',
+      rooms: 'Vyumba',
+      catering: 'Upishi (Catering)',
+      events: 'Matukio',
+      gallery: 'Picha',
+      carWash: 'Kuosha magari',
+      contact: 'Wasiliana',
+      reserve: 'Weka meza',
+    },
+    actions: {
+      seeMenu: 'Tazama menyu',
+      reserveTable: 'Weka meza',
+      orderWhatsApp: 'Agiza WhatsApp',
+      callNow: 'Piga simu',
+      whatsapp: 'WhatsApp',
+      callToOrder: 'Piga kuagiza',
+      addToOrder: 'Ongeza',
+      viewOrder: 'Tazama oda',
+      sendOrderWhatsApp: 'Tuma oda kwa WhatsApp',
+      clearBasket: 'Futa kikapu',
+      requestQuote: 'Omba nukuu',
+      exploreCatering: 'Chunguza upishi',
+      downloadPdf: 'Pakua katalogi (PDF)',
+      choosePackage: 'Chagua kifurushi hiki',
+      addToQuote: 'Ongeza kwenye nukuu',
+      openMaps: 'Fungua Google Maps',
+      sendReservation: 'Tuma ombi la meza',
+      sendRoomEnquiry: 'Tuma ombi la chumba',
+      sendQuote: 'Tuma ombi la nukuu',
+      showAllItems: 'Onyesha vyote',
+      showPastEvents: 'Onyesha matukio yaliyopita',
+      hidePastEvents: 'Ficha matukio yaliyopita',
+      viewFullGallery: 'Tazama picha zote',
+      allEvents: 'Matukio yote',
+      browseFullMenu: 'Fungua menyu yote',
+      close: 'Funga',
+      save: 'Hifadhi',
+      back: 'Rudi',
+    },
+    home: {
+      everythingTitle: 'Kila kitu katika eneo moja la pwani',
+      everythingSub:
+        'Kuanzia kifungua kinywa cha alfajiri juu ya paa hadi vyakula vya baharini, malazi tulivu, huduma za upishi na kuosha magari.',
+      favoritesTitle: 'Vyakula pendwa vya wageni',
+      favoritesSub:
+        'Huandaliwa vikiwa vibichi unapoagiza hapa Mvindeni. Gusa chakula kuona maelezo au ongeza kwenye oda yako ya WhatsApp.',
+      cateringBannerTitle:
+        'Harusi, hafla za kampuni, chakula cha kufungashwa na wapishi binafsi',
+      cateringBannerSub:
+        'Tunaleta ladha na ukarimu wa Diani Sparkles moja kwa moja kwenye sherehe yako ya ufukweni, villa, ofisi au hafla kote Kaunti ya Kwale.',
+      eventsTitle: 'Matukio yajayo',
+      eventsEmpty:
+        'Matukio mapya yanapangwa. Angalia tena hivi karibuni au tutumie ujumbe WhatsApp kujua ratiba ya wiki hii.',
+      galleryTitle: 'Maisha katika Diani Sparkles',
+      reserveTitle: 'Weka meza',
+      reserveNote: 'Hakuna malipo ya awali. Tunathibitisha moja kwa moja kwa simu au WhatsApp.',
+    },
+    menu: {
+      title: 'Menyu ya chakula na vinywaji',
+      intro:
+        'Huandaliwa vikiwa vibichi unapoagiza. Gusa kipengee kwa maelezo kamili au ongeza kwenye oda yako ya WhatsApp.',
+      searchPlaceholder: 'Tafuta vyakula, vinywaji au viungo…',
+      empty: 'Hakuna vipengee vya menyu vinavyolingana na utafutaji wako.',
+      filters: {
+        all: 'Vyote',
+        vegetarian: 'Mboga mboga',
+        vegan: 'Vegan',
+        halal: 'Halali',
+        'gluten-free': 'Bila gluteni',
+        spicy: 'Pilipili',
+        alcohol: 'Ina pombe',
+      },
+      ingredientsNotes: 'Viungo na maelezo ya kuhudumia',
+      portion: 'Kiasi',
+      sizePrice: 'Ukubwa / bei',
+      chooseAccompaniment: 'Chagua kiambatanisho',
+      yourOrder: 'Oda yako',
+      orderEmpty: 'Kikapu chako ni tupu. Ongeza vyakula au vinywaji kutuma kwa WhatsApp.',
+      orderNotes: 'Maelezo ya oda (si lazima)',
+      orderNotesPlaceholder: 'Mzio, kiwango cha pilipili, muda wa kuchukua au mahali pa kuleta…',
+      total: 'Jumla',
+      cateringCrossLink: 'Unapanga sherehe au mkutano wa kikundi? Chunguza huduma zetu za Upishi.',
+    },
+    rooftop: {
+      title: 'Baa ya Juujuu (Rooftop)',
+      sunriseTitle: 'Wapendao alfajiri na mandhari ya jua kuchomoza',
+      sunriseBody:
+        'Anza siku yako juu ya Mvindeni na kifungua kinywa cha Kiswahili, chai ya masala na upepo mwanana wa Bahari ya Hindi.',
+      sunsetTitle: 'Vipindi vya machweo na kokteli',
+      sunsetBody:
+        'Jua linapozama, kusanyika juu kwa bia baridi, kokteli za Dawa na Blue Lagoon, nyama choma na anga la jioni.',
+      viewsTitle: 'Mandhari kutoka juu',
+      selectionTitle: 'Kutoka baa ya juujuu',
+    },
+    rooms: {
+      title: 'Malazi katika Diani Beach',
+      intro:
+        'Vyumba safi vyenye upepo hapa Mvindeni na balcony binafsi. Bei na upatikanaji huthibitishwa moja kwa moja baada ya ombi lako — hakuna malipo mtandaoni.',
+      perNight: 'kwa usiku',
+      from: 'Kuanzia',
+      enquiryTitle: 'Ombi la chumba',
+      roomType: 'Aina ya chumba',
+      guests: 'Idadi ya wageni',
+      checkIn: 'Tarehe ya kuingia',
+      checkOut: 'Tarehe ya kutoka',
+      message: 'Ujumbe (si lazima)',
+    },
+    events: {
+      title: 'Matukio na mikusanyiko',
+      intro: 'Usiku wa maswali (trivia), matembezi ya jamii, muziki mubashara na burudani za wikendi.',
+      upcoming: 'Matukio yajayo',
+      upcomingEmpty: 'Hakuna matukio yajayo yaliyowekwa bado — angalia tena hivi karibuni au zungumza nasi WhatsApp.',
+      past: 'Matukio yaliyopita',
+      cateringPromo: 'Unaandaa sherehe yako Diani au Kwale? Uliza kuhusu huduma zetu za Upishi.',
+    },
+    gallery: {
+      title: 'Mkusanyiko wa picha',
+      intro: 'Picha za jiko letu, baa ya juujuu, vyumba, upishi wa hafla, matukio na kuosha magari.',
+      filters: {
+        all: 'Zote',
+        food: 'Chakula',
+        drinks: 'Vinywaji',
+        rooftop: 'Juujuu',
+        rooms: 'Vyumba',
+        events: 'Matukio',
+        catering: 'Upishi',
+        'car-wash': 'Kuosha magari',
+      },
+    },
+    carWash: {
+      title: 'Kuosha magari eneo letu',
+      intro: 'Acha gari lako na timu yetu unapoendelea kufurahia chakula, kinywaji au machweo juu ya paa.',
+      bookWhatsApp: 'Weka miadi WhatsApp',
+    },
+    contact: {
+      title: 'Tutembelee au wasiliana nasi',
+      intro: 'Tupo Diani Beach, Kaunti ya Kwale, Kenya. Karibu ndani, piga simu au tutumie WhatsApp.',
+      hours: 'Masaa ya kufungua',
+      phone: 'Simu',
+      whatsapp: 'WhatsApp',
+      email: 'Barua pepe',
+      address: 'Anwani',
+      followUs: 'Tufuate',
+    },
+    forms: {
+      name: 'Jina kamili',
+      phone: 'Simu / WhatsApp',
+      email: 'Barua pepe',
+      date: 'Tarehe',
+      time: 'Muda unaopendelea',
+      guests: 'Idadi ya wageni',
+      notes: 'Maelezo (si lazima)',
+      phoneError: 'Tafadhali weka namba sahihi ya simu ya Kenya (mf. 0712 345 678 au +254 110 707 964).',
+      requiredError: 'Tafadhali jaza sehemu zote za lazima.',
+      dateOrderError: 'Tarehe ya kutoka lazima iwe baada ya tarehe ya kuingia.',
+      successReservation:
+        'Asante! Ombi lako la meza limehifadhiwa. Unaweza pia kutuma uthibitisho wa haraka kwa WhatsApp hapa chini.',
+      successRoom:
+        'Asante! Ombi lako la chumba limepokelewa. Timu yetu itathibitisha upatikanaji na bei hivi punde.',
+      successQuote:
+        'Asante! Ombi lako la nukuu ya upishi limehifadhiwa. Tutakutumia nukuu hivi karibuni au endelea WhatsApp.',
+      errorSubmit: 'Hatukuweza kuhifadhi ombi lako sasa hivi. Tafadhali tutumie WhatsApp au piga simu.',
+    },
+    footer: {
+      blurb:
+        'Diani Sparkles Bar, Restaurant & Accommodation inatoa vyakula vibichi vya baharini, kifungua kinywa cha juujuu, kokteli, vyumba tulivu, upishi wa hafla na kuosha magari hapa Mvindeni, Diani Beach.',
+      explore: 'Chunguza',
+      reachUs: 'Wasiliana nasi',
+      rights: '© 2026 Diani Sparkles Bar, Restaurant & Accommodation. Haki zote zimehifadhiwa.',
+      adminPortal: 'Usimamizi (Admin)',
+    },
+    catering: {
+      subnav: {
+        overview: 'Muhtasari',
+        services: 'Huduma',
+        menu: 'Menyu ya upishi',
+        packages: 'Vifurushi',
+        pricing: 'Bei na masharti',
+        howToBook: 'Jinsi ya kuweka oda',
+        quote: 'Omba nukuu',
+      },
+      placeholderBanner:
+        'Bei ya muda: itathibitishwa — bei ya mwisho inategemea menyu, idadi ya wageni na mahali pa hafla.',
+      confirmedBanner:
+        'Bei zilizothibitishwa — uliza nukuu maalum kwa tarehe za hafla yako.',
+      howItWorksTitle: 'Jinsi inavyofanya kazi',
+      steps: [
+        { num: '01', title: 'Uliza', body: 'Shiriki tarehe, idadi ya wageni na huduma kupitia fomu au WhatsApp.' },
+        { num: '02', title: 'Ushauri na menyu', body: 'Chagua vyakula, mahitaji maalum na mtindo wa kuhudumia na timu yetu.' },
+        { num: '03', title: 'Nukuu na amana', body: 'Pokea nukuu iliyoainishwa na thibitisha tarehe yako kwa amana.' },
+        { num: '04', title: 'Maandalizi na huduma', body: 'Ufikishaji kwa wakati, huduma bora, usafi na malipo ya salio.' },
+      ],
+      testimonialsTitle: 'Maoni ya wateja',
+      faqTitle: 'Maswali yanayoulizwa mara kwa mara',
+    },
+    services: {
+      restaurant: {
+        title: 'Baa na mgahawa',
+        desc: 'Kifungua kinywa cha Kiswahili, samaki na vyakula vya baharini, nyama choma, pizza, pasta na vinywaji baridi.',
+      },
+      rooftop: {
+        title: 'Baa ya juujuu',
+        desc: 'Sehemu ya juu yenye upepo kwa chai ya alfajiri, kokteli za machweo na vipindi tulivu vya jioni.',
+      },
+      rooms: {
+        title: 'Malazi',
+        desc: 'Vyumba tulivu vyenye balcony binafsi, kiyoyozi na mandhari ya alfajiri ya Mvindeni.',
+      },
+      catering: {
+        title: 'Huduma za upishi',
+        desc: 'Harusi za ufukweni, mikutano ya makampuni, wapishi binafsi wa villa na pakiti za chakula.',
+      },
+      carWash: {
+        title: 'Kuosha magari',
+        desc: 'Kuosha mwili wa gari, kusafisha ndani, vacuum na polish wakati unafurahia huduma zetu.',
+      },
+    },
+  },
+} as const;
+
+export function getCopy(lang: Language) {
+  return UI_COPY[lang];
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Diani Sparkles",
+  "description": "Fresh ocean seafood, sunset rooftop drinks, comfortable rooms, catering services and an on-site car wash on Diani Beach, Kwale County, Kenya.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,211 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'dianisparkles002@gmail.com' ||
+        request.auth.token.email == 'dianisparkles8@gmail.com'
+      );
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidSiteContent(data) {
+      return data.keys().hasAll(['sectionKey', 'payload', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['sectionKey', 'payload', 'updatedAt', 'updatedBy'])
+        && isValidId(data.sectionKey)
+        && data.payload is map
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMenuChunk(data) {
+      return data.keys().hasAll(['chunkKey', 'items', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['chunkKey', 'items', 'updatedAt', 'updatedBy'])
+        && isValidId(data.chunkKey)
+        && data.items is list && data.items.size() <= 200
+        && (data.items.size() == 0 || data.items[0] is map)
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReservation(data) {
+      return data.keys().hasAll(['name', 'phone', 'date', 'time', 'guests', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'phone', 'date', 'time', 'guests', 'notes', 'status', 'createdAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 30
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+        && data.time is string && data.time.size() >= 3 && data.time.size() <= 20
+        && data.guests is number && data.guests >= 1 && data.guests <= 100
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.status in ['new', 'confirmed', 'cancelled', 'completed']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRoomEnquiry(data) {
+      return data.keys().hasAll(['roomType', 'guests', 'name', 'phone', 'checkIn', 'checkOut', 'status', 'createdAt'])
+        && data.keys().hasOnly(['roomType', 'guests', 'name', 'phone', 'checkIn', 'checkOut', 'message', 'status', 'createdAt'])
+        && data.roomType is string && data.roomType.size() >= 2 && data.roomType.size() <= 120
+        && data.guests is number && data.guests >= 1 && data.guests <= 20
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 30
+        && data.checkIn is string && data.checkIn.size() >= 8 && data.checkIn.size() <= 20
+        && data.checkOut is string && data.checkOut.size() >= 8 && data.checkOut.size() <= 20
+        && (!('message' in data) || (data.message is string && data.message.size() <= 1200))
+        && data.status in ['new', 'confirmed', 'cancelled', 'completed']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCateringQuote(data) {
+      return data.keys().hasAll(['name', 'phone', 'eventType', 'date', 'location', 'guests', 'status', 'createdAt'])
+        && data.keys().hasOnly([
+          'name', 'phone', 'email', 'eventType', 'date', 'location', 'guests',
+          'preferredPackage', 'dietaryNeeds', 'budgetRange', 'addons', 'selectedItems',
+          'message', 'status', 'quotedTotal', 'createdAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.phone is string && data.phone.size() >= 9 && data.phone.size() <= 30
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && data.eventType is string && data.eventType.size() >= 2 && data.eventType.size() <= 160
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 200
+        && data.guests is number && data.guests >= 1 && data.guests <= 5000
+        && (!('preferredPackage' in data) || (data.preferredPackage is string && data.preferredPackage.size() <= 120))
+        && (!('dietaryNeeds' in data) || (data.dietaryNeeds is string && data.dietaryNeeds.size() <= 500))
+        && (!('budgetRange' in data) || (data.budgetRange is string && data.budgetRange.size() <= 120))
+        && (!('addons' in data) || (data.addons is list && data.addons.size() <= 30 && (data.addons.size() == 0 || data.addons[0] is string)))
+        && (!('selectedItems' in data) || (data.selectedItems is list && data.selectedItems.size() <= 60 && (data.selectedItems.size() == 0 || data.selectedItems[0] is map)))
+        && (!('message' in data) || (data.message is string && data.message.size() <= 2000))
+        && (!('quotedTotal' in data) || (data.quotedTotal is number && data.quotedTotal >= 0))
+        && data.status in ['new', 'quoted', 'confirmed', 'cancelled', 'completed']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['email', 'role', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.role in ['owner', 'editor']
+        && data.createdAt is timestamp;
+    }
+
+    // Publicly readable website content; admin-only writes
+    match /site_content/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if resource.data.sectionKey is string;
+      allow create: if isAdmin() && isValidId(docId) && isValidSiteContent(incoming())
+        && incoming().sectionKey == docId
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(docId) && isValidSiteContent(incoming())
+        && incoming().sectionKey == existing().sectionKey
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['payload', 'updatedAt', 'updatedBy']);
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    // Publicly readable grouped menus; admin-only writes
+    match /menu_chunks/{chunkId} {
+      allow get: if isValidId(chunkId);
+      allow list: if resource.data.chunkKey is string;
+      allow create: if isAdmin() && isValidId(chunkId) && isValidMenuChunk(incoming())
+        && incoming().chunkKey == chunkId
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(chunkId) && isValidMenuChunk(incoming())
+        && incoming().chunkKey == existing().chunkKey
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['items', 'updatedAt', 'updatedBy']);
+      allow delete: if isAdmin() && isValidId(chunkId);
+    }
+
+    // Public submissions with strict PII isolation (admin-only reads/updates/deletes)
+    match /reservations/{reservationId} {
+      allow get: if isAdmin() && isValidId(reservationId);
+      allow list: if isAdmin();
+      allow create: if isValidId(reservationId)
+        && isValidReservation(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(reservationId)
+        && isValidReservation(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes']);
+      allow delete: if isAdmin() && isValidId(reservationId);
+    }
+
+    match /room_enquiries/{enquiryId} {
+      allow get: if isAdmin() && isValidId(enquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(enquiryId)
+        && isValidRoomEnquiry(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(enquiryId)
+        && isValidRoomEnquiry(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'message']);
+      allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+
+    match /catering_quotes/{quoteId} {
+      allow get: if isAdmin() && isValidId(quoteId);
+      allow list: if isAdmin();
+      allow create: if isValidId(quoteId)
+        && isValidCateringQuote(incoming())
+        && incoming().createdAt == request.time
+        && (
+          isAdmin() ||
+          (incoming().status == 'new' && !('quotedTotal' in incoming()))
+        );
+      allow update: if isAdmin() && isValidId(quoteId)
+        && isValidCateringQuote(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'quotedTotal', 'message']);
+      allow delete: if isAdmin() && isValidId(quoteId);
+    }
+
+    // Admin registry (PII & RBAC protected)
+    match /admins/{adminId} {
+      allow get: if isAdmin() && isValidId(adminId);
+      allow list: if isAdmin();
+      allow create: if isBootstrappedAdmin() && isValidId(adminId)
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isBootstrappedAdmin() && isValidId(adminId)
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role']);
+      allow delete: if isBootstrappedAdmin() && isValidId(adminId);
+    }
+  }
+}
