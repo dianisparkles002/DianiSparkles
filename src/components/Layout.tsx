@@ -35,6 +35,8 @@ import {
   WhatsAppIcon,
 } from './SocialIcons';
 import { OrderDrawer } from './OrderDrawer';
+import { PWAInstallButton } from './PWAInstallButton';
+import { OfflineIndicator } from './OfflineIndicator';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -188,6 +190,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
             {/* Right Controls */}
             <div className="flex items-center gap-2 shrink-0">
+              <PWAInstallButton variant="header" overHero={overHero} />
               {/* Light / Dark Mode Toggle */}
               <motion.button
                 type="button"
@@ -311,6 +314,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                       <Shield className="w-3.5 h-3.5" />
                       <span>Admin</span>
                     </button>
+                    <PWAInstallButton variant="drawer" />
                     <button
                       type="button"
                       onClick={() => handleNav('/#reserve')}
@@ -431,6 +435,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                     {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
                     <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
                   </button>
+                  <PWAInstallButton variant="footer" />
                 </div>
               </div>
 
@@ -645,6 +650,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
         )}
 
         <OrderDrawer />
+        <OfflineIndicator />
       </div>
     </MotionConfig>
   );

@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "/((?!robots\\.txt|sitemap\\.xml|src/assets|assets).*)", "destination": "/index.html" }
+    { "source": "/((?!robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|sw\\.js|registerSW\\.js|workbox-.*\\.js|pwa-.*\\.png|apple-touch-icon\\.png|src/assets|assets).*)", "destination": "/index.html" }
   ]
 }
