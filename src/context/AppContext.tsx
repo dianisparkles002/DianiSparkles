@@ -393,9 +393,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           switch (docSnap.id) {
             case 'settings': {
               const incoming = p as Partial<SiteSettings>;
-              const oldHero = '/src/assets/images/diani_rooftop_hero_1797764989284.jpg';
+              const legacyHeroes = new Set([
+                '/src/assets/images/diani_rooftop_hero_1797764989284.jpg',
+                '/assets/aistudio/Vibrant_Rooftop_Caf__Gathering__1__a2f22335.png',
+              ]);
               const nextHeroImage =
-                !incoming.heroImage || incoming.heroImage === oldHero
+                !incoming.heroImage || legacyHeroes.has(incoming.heroImage)
                   ? DEFAULT_SITE_SETTINGS.heroImage
                   : incoming.heroImage;
               setSettings((prev) => ({

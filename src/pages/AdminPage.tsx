@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { signInWithRedirect } from 'firebase/auth';
 import {
   collection,
   deleteDoc,
@@ -40,7 +41,7 @@ import {
 } from 'lucide-react';
 import { WhatsAppIcon } from '../components/SocialIcons';
 import { useApp } from '../context/AppContext';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
   CateringQuoteRecord,
   CostingSheet,
@@ -109,6 +110,8 @@ export const AdminPage: React.FC = () => {
   const [tab, setTab] = useState<AdminTab>('dashboard');
   const [statusMsg, setStatusMsg] = useState('');
   const [saving, setSaving] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
 
   // Inbox records
   const [reservations, setReservations] = useState<TableReservation[]>([]);
@@ -262,20 +265,66 @@ export const AdminPage: React.FC = () => {
             Diani Sparkles Admin
           </h1>
           <p className="text-sm text-[#4D5975] leading-relaxed">
-            Sign in with the authorised owner Google account (`dianisparkles002@gmail.com` or `dianisparkles8@gmail.com`) to edit website pages, menus, catering pricing, PDF catalogue and manage customer bookings.
+            Sign in with the authorised owner Google account (
+            <strong>dianisparkles002@gmail.com</strong> or{' '}
+            <strong>dianisparkles8@gmail.com</strong>) to edit website pages, menus,
+            catering pricing, PDF catalogue and manage customer bookings.
           </p>
           {user && !isAdmin && (
-            <p className="text-xs font-medium text-[#9B2C2C] bg-[#FEF8E7] p-3 rounded">
+            <p className="text-xs font-medium text-[#9B2C2C] bg-[#FEF8E7] p-3 rounded-lg">
               Signed in as {user.email}, which is not listed as an authorised admin.
+            </p>
+          )}
+          {authError && (
+            <p
+              role="alert"
+              className="text-xs font-medium text-[#9B2C2C] bg-[#FEF2F2] border border-[#FECACA] p-3 rounded-lg text-left leading-relaxed"
+            >
+              {authError}
             </p>
           )}
           <div className="flex flex-col gap-2.5 pt-2">
             <button
               type="button"
-              onClick={() => void signInWithGoogle()}
-              className="w-full py-3 rounded-md bg-[#06184B] hover:bg-[#0B256B] text-white font-semibold text-sm cursor-pointer"
+              disabled={signingIn}
+              onClick={async () => {
+                setAuthError('');
+                setSigningIn(true);
+                try {
+                  await signInWithGoogle();
+                } catch (err) {
+                  const code = (err as { code?: string })?.code || '';
+                  const host = window.location.hostname;
+                  if (code === 'auth/unauthorized-domain') {
+                    setAuthError(
+                      `Domain "${host}" is not authorised for Google Sign-In yet. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains.`,
+                    );
+                  } else if (code === 'auth/popup-blocked') {
+                    try {
+                      await signInWithRedirect(auth, googleProvider);
+                    } catch (redirErr) {
+                      setAuthError(
+                        redirErr instanceof Error
+                          ? redirErr.message
+                          : 'Popup was blocked by your browser. Please allow popups and try again.',
+                      );
+                    }
+                  } else if (code === 'auth/popup-closed-by-user') {
+                    setAuthError('Sign-in popup was closed before completing login. Please try again.');
+                  } else {
+                    setAuthError(
+                      err instanceof Error
+                        ? err.message
+                        : 'Google Sign-In failed. Please try again.',
+                    );
+                  }
+                } finally {
+                  setSigningIn(false);
+                }
+              }}
+              className="w-full py-3 rounded-md bg-[#06184B] hover:bg-[#0B256B] disabled:opacity-60 text-white font-semibold text-sm cursor-pointer transition-colors"
             >
-              Sign in with Google
+              {signingIn ? 'Signing in…' : 'Sign in with Google'}
             </button>
             {user && (
               <button

@@ -2,7 +2,8 @@ export const LOGO_DIANI = '/assets/aistudio/Diani_Sparkles_Circular_Logo_24d1cbf
 export const LOGO_LANGTECH = '/assets/aistudio/LangTech_Logo_Square_0449805d.webp';
 
 export const IMAGES = {
-  hero: '/assets/aistudio/Vibrant_Rooftop_Caf__Gathering__1__a2f22335.png',
+  hero: '/assets/hero-rooftop.webp',
+  heroMobile: '/assets/hero-rooftop-mobile.webp',
   heroAlt: '/src/assets/images/diani_rooftop_hero_1797764989284.jpg',
   seafood: '/src/assets/images/diani_seafood_platter_1797764990673.jpg',
   breakfast: '/src/assets/images/diani_swahili_breakfast_1797764989867.jpg',

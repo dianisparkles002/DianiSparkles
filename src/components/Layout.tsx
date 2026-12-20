@@ -61,15 +61,24 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const t = getCopy(lang);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 36);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 24);
+      setPastHero(y > Math.max(window.innerHeight * 0.72, 420));
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [path]);
 
-  const overHero = path === '/' && !scrolled;
+  const overHero = path === '/' && !pastHero;
 
   const navItems = [
     { label: t.nav.home, to: '/', icon: <Home className="w-4 h-4" /> },
@@ -118,10 +127,16 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
           {t.skipToContent}
         </a>
 
-        {/* Translucent Topmost Header Container (hairline + nav bar together) */}
+        {/* Fixed Translucent Topmost Header Container (hairline + nav bar together) */}
         <header
-          className={`sticky top-0 z-40 border-b transition-all duration-300 ${
-            overHero ? 'glass-nav-hero text-white' : 'glass-nav'
+          className={`fixed top-0 inset-x-0 z-40 border-b transition-all duration-300 ${
+            overHero
+              ? scrolled
+                ? 'glass-nav-hero-scrolled text-white'
+                : 'glass-nav-hero text-white'
+              : scrolled
+              ? 'glass-nav-scrolled'
+              : 'glass-nav'
           }`}
         >
           <div className="h-0.5 bg-gradient-to-r from-transparent via-[#F7C948]/80 to-transparent" />
@@ -152,7 +167,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
             <nav
               aria-label="Primary"
               className={`hidden xl:flex items-center gap-3.5 text-[13px] font-semibold transition-colors ${
-                overHero ? 'text-white/90' : 'text-[#4D5975]'
+                overHero ? 'text-white/95' : 'text-[#0C1733] dark:text-[#E8ECF5]'
               }`}
             >
               {navItems.map((item) => {
@@ -336,7 +351,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="flex-1"
+          className={`flex-1 ${path === '/' ? '' : 'pt-[67px] sm:pt-[75px]'}`}
         >
           {children}
         </motion.main>

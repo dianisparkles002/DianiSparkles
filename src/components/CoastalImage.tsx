@@ -7,6 +7,9 @@ interface CoastalImageProps {
   className?: string;
   eager?: boolean;
   label?: string;
+  srcSet?: string;
+  sizes?: string;
+  fetchPriority?: 'high' | 'low' | 'auto';
 }
 
 export const CoastalImage: React.FC<CoastalImageProps> = ({
@@ -15,6 +18,9 @@ export const CoastalImage: React.FC<CoastalImageProps> = ({
   className = '',
   eager = false,
   label,
+  srcSet,
+  sizes,
+  fetchPriority,
 }) => {
   const [failed, setFailed] = useState(false);
 
@@ -40,8 +46,12 @@ export const CoastalImage: React.FC<CoastalImageProps> = ({
   return (
     <img
       src={src}
+      srcSet={srcSet}
+      sizes={sizes}
       alt={alt}
       loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      fetchPriority={fetchPriority}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
       className={className}

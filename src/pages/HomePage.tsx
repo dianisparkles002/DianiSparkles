@@ -182,9 +182,16 @@ export const HomePage: React.FC = () => {
   return (
     <div>
       {/* 1. ULTRA-MODERN MINIMALIST HERO — Full-bleed background extending behind the translucent header bar */}
-      <section className="relative w-full min-h-[92vh] sm:min-h-[96vh] -mt-[67px] sm:-mt-[75px] pt-[67px] sm:pt-[75px] flex items-center justify-center bg-[#040E2E] text-white overflow-hidden">
+      <section className="relative w-full min-h-[92vh] sm:min-h-[96vh] pt-[67px] sm:pt-[75px] flex items-center justify-center bg-[#040E2E] text-white overflow-hidden">
         <CoastalImage
           src={settings.heroImage}
+          srcSet={
+            settings.heroImage === IMAGES.hero
+              ? `${IMAGES.heroMobile} 960w, ${IMAGES.hero} 1600w`
+              : undefined
+          }
+          sizes="100vw"
+          fetchPriority="high"
           alt="Guests relaxing and dining at Diani Sparkles vibrant open-air rooftop bar and restaurant in Diani Beach"
           eager
           className="absolute inset-0 w-full h-full object-cover object-center scale-[1.02]"
