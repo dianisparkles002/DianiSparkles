@@ -69,6 +69,8 @@ export const OrderDrawer: React.FC = () => {
                 <img
                   src={LOGO_DIANI}
                   alt="Diani Sparkles"
+                  loading="lazy"
+                  decoding="async"
                   className="w-9 h-9 rounded-full bg-white p-0.5 object-contain"
                 />
                 <div>

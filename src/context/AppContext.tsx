@@ -365,8 +365,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let active = true;
     async function loadPublicCMS() {
       try {
+        const toFastWebp = (img?: string) => {
+          if (!img) return img;
+          const m = img.match(/^\/src\/assets\/images\/([a-zA-Z0-9_-]+)\.jpg$/);
+          return m ? `/assets/media/${m[1]}.webp` : img;
+        };
+
         const isLegacyPlaceholder = (img?: string) =>
-          !img || img.startsWith('/src/assets/images/diani_');
+          !img ||
+          img.startsWith('/src/assets/images/diani_') ||
+          img.startsWith('/assets/media/diani_');
 
         function upgradeLegacyImages<T extends { id: string; image?: string }>(
           saved: T[],
@@ -377,6 +385,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             const fresh = map.get(item.id);
             if (fresh && !isLegacyPlaceholder(fresh) && isLegacyPlaceholder(item.image)) {
               return { ...item, image: fresh };
+            }
+            const optimized = toFastWebp(item.image);
+            if (optimized !== item.image) {
+              return { ...item, image: optimized };
             }
             return item;
           });

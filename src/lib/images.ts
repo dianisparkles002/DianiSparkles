@@ -1,30 +1,30 @@
-export const LOGO_DIANI = '/assets/aistudio/Diani_Sparkles_Circular_Logo_24d1cbff.png';
-export const LOGO_LANGTECH = '/assets/aistudio/LangTech_Logo_Square_0449805d.webp';
+export const LOGO_DIANI = '/assets/media/diani-logo.webp';
+export const LOGO_LANGTECH = '/assets/media/langtech-logo.webp';
 
 export const IMAGES = {
   hero: '/assets/hero-rooftop.webp',
   heroMobile: '/assets/hero-rooftop-mobile.webp',
-  heroAlt: '/src/assets/images/diani_rooftop_hero_1797764989284.jpg',
-  seafood: '/src/assets/images/diani_seafood_platter_1797764990673.jpg',
-  breakfast: '/src/assets/images/diani_swahili_breakfast_1797764989867.jpg',
-  room: '/src/assets/images/diani_ocean_room_1797764991912.jpg',
-  catering: '/src/assets/images/diani_catering_event_1797764992210.jpg',
-  cocktails: '/src/assets/images/diani_rooftop_cocktails_1797764992321.jpg',
-  grill: '/src/assets/images/diani_grilled_ribs_choma_1797767449845.jpg',
-  pizza: '/src/assets/images/diani_chicken_pizza_1797767450536.jpg',
-  biriyani: '/src/assets/images/diani_swahili_biriyani_1797767451388.jpg',
-  coffee: '/src/assets/images/diani_coffee_chai_1797767450747.jpg',
-  carWash: '/src/assets/images/diani_car_wash_1797767450386.jpg',
-  cwSaloon: '/src/assets/images/cw_saloon.jpg',
-  cwMotorbike: '/src/assets/images/cw_motorbike.jpg',
-  cwTuktuk: '/src/assets/images/cw_tuktuk.jpg',
-  cwDashboard: '/src/assets/images/cw_dashboard.jpg',
-  cwInterior: '/src/assets/images/cw_interior.jpg',
-  cwTrailer: '/src/assets/images/cw_trailer.jpg',
-  cwCarpets: '/src/assets/images/cw_carpets.jpg',
-  cwUnderwash: '/src/assets/images/cw_underwash.jpg',
-  cwPolish: '/src/assets/images/cw_polish.jpg',
-  eventNight: '/src/assets/images/diani_evening_event_1797767451248.jpg',
+  heroAlt: '/assets/media/diani_rooftop_hero_1797764989284.webp',
+  seafood: '/assets/media/diani_seafood_platter_1797764990673.webp',
+  breakfast: '/assets/media/diani_swahili_breakfast_1797764989867.webp',
+  room: '/assets/media/diani_ocean_room_1797764991912.webp',
+  catering: '/assets/media/diani_catering_event_1797764992210.webp',
+  cocktails: '/assets/media/diani_rooftop_cocktails_1797764992321.webp',
+  grill: '/assets/media/diani_grilled_ribs_choma_1797767449845.webp',
+  pizza: '/assets/media/diani_chicken_pizza_1797767450536.webp',
+  biriyani: '/assets/media/diani_swahili_biriyani_1797767451388.webp',
+  coffee: '/assets/media/diani_coffee_chai_1797767450747.webp',
+  carWash: '/assets/media/diani_car_wash_1797767450386.webp',
+  cwSaloon: '/assets/media/cw_saloon.webp',
+  cwMotorbike: '/assets/media/cw_motorbike.webp',
+  cwTuktuk: '/assets/media/cw_tuktuk.webp',
+  cwDashboard: '/assets/media/cw_dashboard.webp',
+  cwInterior: '/assets/media/cw_interior.webp',
+  cwTrailer: '/assets/media/cw_trailer.webp',
+  cwCarpets: '/assets/media/cw_carpets.webp',
+  cwUnderwash: '/assets/media/cw_underwash.webp',
+  cwPolish: '/assets/media/cw_polish.webp',
+  eventNight: '/assets/media/diani_evening_event_1797767451248.webp',
 } as const;
 
 export const IMAGE_PRESETS = [

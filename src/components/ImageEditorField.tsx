@@ -127,6 +127,8 @@ export const ImageEditorField: React.FC<ImageEditorFieldProps> = ({
             <img
               src={value}
               alt={label || 'Preview'}
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover"
             />
           ) : (

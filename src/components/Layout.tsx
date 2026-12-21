@@ -172,6 +172,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               <img
                 src={LOGO_DIANI}
                 alt="Diani Sparkles logo"
+                decoding="async"
                 className="w-10 h-10 sm:w-12 sm:h-12 rounded-full object-contain bg-white shadow-sm ring-1 ring-[#D49400]/40 group-hover:ring-[#D49400] transition-all"
               />
               <span
@@ -300,7 +301,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
                 transition={{ duration: 0.22 }}
-                className="xl:hidden overflow-hidden border-t border-[#DCE1EC]/60 glass-nav"
+                className="xl:hidden overflow-hidden border-t border-[#DCE1EC]/70 dark:border-[#F7C948]/25 glass-drawer"
               >
                 <div className="px-4 py-4 space-y-4">
                   <nav className="grid grid-cols-2 gap-1.5">
@@ -309,10 +310,10 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                         key={item.to}
                         type="button"
                         onClick={() => handleNav(item.to)}
-                        className={`flex items-center gap-2 text-left px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
+                        className={`flex items-center gap-2 text-left px-3 py-2.5 rounded-lg text-sm font-semibold cursor-pointer transition-colors ${
                           isActive(item.to)
-                            ? 'bg-[#06184B] text-[#F7C948]'
-                            : 'text-[#0C1733] hover:bg-[#EEF2F9]'
+                            ? 'bg-[#06184B] text-[#F7C948] dark:bg-[#F7C948] dark:text-[#040E2E]'
+                            : 'text-[#0C1733] dark:text-[#EEF2F9] hover:bg-[#06184B]/10 dark:hover:bg-white/10'
                         }`}
                       >
                         {item.icon}
@@ -320,13 +321,13 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                       </button>
                     ))}
                   </nav>
-                  <div className="pt-3 border-t border-[#DCE1EC] flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center border border-[#DCE1EC] rounded-lg overflow-hidden text-xs font-semibold">
+                  <div className="pt-3 border-t border-[#DCE1EC] dark:border-white/15 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center border border-[#DCE1EC] dark:border-white/20 rounded-lg overflow-hidden text-xs font-semibold">
                       <button
                         type="button"
                         onClick={() => setLang('en')}
                         className={`px-3 py-2 cursor-pointer ${
-                          lang === 'en' ? 'bg-[#06184B] text-[#F7C948]' : 'text-[#4D5975]'
+                          lang === 'en' ? 'bg-[#06184B] text-[#F7C948] dark:bg-[#F7C948] dark:text-[#040E2E]' : 'text-[#4D5975] dark:text-[#CBD3E6]'
                         }`}
                       >
                         EN
@@ -335,7 +336,7 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                         type="button"
                         onClick={() => setLang('sw')}
                         className={`px-3 py-2 cursor-pointer ${
-                          lang === 'sw' ? 'bg-[#06184B] text-[#F7C948]' : 'text-[#4D5975]'
+                          lang === 'sw' ? 'bg-[#06184B] text-[#F7C948] dark:bg-[#F7C948] dark:text-[#040E2E]' : 'text-[#4D5975] dark:text-[#CBD3E6]'
                         }`}
                       >
                         SW
@@ -388,6 +389,8 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                   <img
                     src={LOGO_DIANI}
                     alt="Diani Sparkles Bar & Restaurant & Accommodations logo"
+                    loading="lazy"
+                    decoding="async"
                     className="w-16 h-16 rounded-full bg-white p-0.5 object-contain shadow-md ring-2 ring-[#F7C948]/60"
                   />
                   <div>
@@ -599,6 +602,8 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
                   <img
                     src={LOGO_LANGTECH}
                     alt="LangTech logo"
+                    loading="lazy"
+                    decoding="async"
                     className="w-7 h-7 rounded object-contain bg-black"
                   />
                   <span className="text-left leading-tight">

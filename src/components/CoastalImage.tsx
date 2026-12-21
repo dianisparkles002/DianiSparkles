@@ -23,10 +23,12 @@ export const CoastalImage: React.FC<CoastalImageProps> = ({
   fetchPriority,
 }) => {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(eager);
 
   useEffect(() => {
     setFailed(false);
-  }, [src]);
+    setLoaded(eager);
+  }, [src, eager]);
 
   if (!src || failed) {
     return (
@@ -53,8 +55,11 @@ export const CoastalImage: React.FC<CoastalImageProps> = ({
       decoding="async"
       fetchPriority={fetchPriority}
       referrerPolicy="no-referrer"
+      onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
-      className={className}
+      className={`${className} ${
+        eager ? '' : `transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`
+      }`}
     />
   );
 };
