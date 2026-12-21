@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion';
 import {
   BedDouble,
@@ -62,12 +62,28 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [pastHero, setPastHero] = useState(false);
+  const [navHidden, setNavHidden] = useState(false);
+  const lastScrollY = useRef(0);
 
   useEffect(() => {
+    setNavHidden(false);
+    lastScrollY.current = window.scrollY;
     const onScroll = () => {
-      const y = window.scrollY;
+      const y = Math.max(window.scrollY, 0);
       setScrolled(y > 24);
       setPastHero(y > Math.max(window.innerHeight * 0.72, 420));
+
+      const delta = y - lastScrollY.current;
+      if (y <= 80) {
+        setNavHidden(false);
+      } else if (delta > 8) {
+        setNavHidden(true);
+      } else if (delta < -8) {
+        setNavHidden(false);
+      }
+      if (Math.abs(delta) > 8 || y <= 80) {
+        lastScrollY.current = y;
+      }
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -129,7 +145,11 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
 
         {/* Fixed Translucent Topmost Header Container (hairline + nav bar together) */}
         <header
-          className={`fixed top-0 inset-x-0 z-40 border-b transition-all duration-300 ${
+          className={`fixed top-0 inset-x-0 z-40 border-b transition-all duration-300 ease-out will-change-transform ${
+            navHidden && !mobileMenuOpen
+              ? '-translate-y-full opacity-0 pointer-events-none'
+              : 'translate-y-0 opacity-100'
+          } ${
             overHero
               ? scrolled
                 ? 'glass-nav-hero-scrolled text-white'
