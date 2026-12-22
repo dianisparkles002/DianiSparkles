@@ -217,7 +217,7 @@ export const RooftopPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    if (item.variants?.length) {
+                    if (item.chooseAccompaniment || item.variants?.length) {
                       setSelectedItem(item);
                     } else {
                       addToBasket({

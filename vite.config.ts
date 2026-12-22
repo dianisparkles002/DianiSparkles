@@ -17,6 +17,10 @@ export default defineConfig(() => {
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
+          'assets/media/diani-logo.webp',
+          'assets/media/langtech-logo.webp',
+          'assets/hero-rooftop-mobile.webp',
+          'assets/hero-rooftop.webp',
         ],
         manifest: {
           id: '/',
@@ -27,11 +31,40 @@ export default defineConfig(() => {
           theme_color: '#06184B',
           background_color: '#06184B',
           display: 'standalone',
+          display_override: ['standalone', 'minimal-ui'],
+          prefer_related_applications: false,
           orientation: 'portrait-primary',
           start_url: '/',
           scope: '/',
           lang: 'en',
+          dir: 'ltr',
           categories: ['food', 'lifestyle', 'travel'],
+          shortcuts: [
+            {
+              name: 'Browse Menu',
+              short_name: 'Menu',
+              url: '/menu',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Reserve a Table',
+              short_name: 'Reserve',
+              url: '/#reserve',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Catering',
+              short_name: 'Catering',
+              url: '/catering',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Contact Us',
+              short_name: 'Contact',
+              url: '/contact',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+          ],
           icons: [
             {
               src: '/pwa-192x192.png',
@@ -54,7 +87,10 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          clientsClaim: true,
+          skipWaiting: true,
+          cleanupOutdatedCaches: true,
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,svg,woff,woff2}'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [
@@ -156,6 +192,20 @@ export default defineConfig(() => {
       dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(__dirname, '.'),
+      },
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return;
+            if (id.includes('firebase')) return 'firebase-vendor';
+            if (id.includes('framer-motion')) return 'motion-vendor';
+            if (id.includes('jspdf')) return 'pdf-vendor';
+            if (id.includes('lucide-react')) return 'icons-vendor';
+            if (id.includes('react-dom') || id.includes('/react/')) return 'react-vendor';
+          },
+        },
       },
     },
     server: {

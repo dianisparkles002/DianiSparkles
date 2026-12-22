@@ -118,7 +118,14 @@ export const HomePage: React.FC = () => {
     });
   }, [settings]);
 
-  const featuredItems = menuItems.filter((m) => m.featured).slice(0, 6);
+  const featuredItems = [...menuItems]
+    .filter((m) => m.featured)
+    .sort((a, b) => {
+      const rank = (c: MenuItem['chunk']) =>
+        c === 'kitchen' || c === 'breakfast' ? 0 : 1;
+      return rank(a.chunk) - rank(b.chunk);
+    })
+    .slice(0, 6);
   const upcomingEvents = events.filter((e) => !e.isPast);
   const galleryPreview = gallery.slice(0, 6);
 

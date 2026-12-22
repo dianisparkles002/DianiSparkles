@@ -94,6 +94,14 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
     };
   }, [path]);
 
+  useEffect(() => {
+    document.documentElement.dataset.navHidden =
+      navHidden && !mobileMenuOpen ? 'true' : 'false';
+    return () => {
+      document.documentElement.dataset.navHidden = 'false';
+    };
+  }, [navHidden, mobileMenuOpen]);
+
   const overHero = path === '/' && !pastHero;
 
   const navItems = [

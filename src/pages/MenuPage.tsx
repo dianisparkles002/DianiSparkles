@@ -134,7 +134,7 @@ export const MenuPage: React.FC = () => {
       </div>
 
       {/* Sticky 27-category jump links with icons */}
-      <div className="sticky top-[68px] z-20 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-[#F8F9FC]/95 backdrop-blur-md border-y border-[#DCE1EC] mb-10">
+      <div className="sticky sticky-below-nav z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-[#F8F9FC]/95 backdrop-blur-md border-y border-[#DCE1EC] mb-10">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {MENU_CATEGORIES.map((cat) => {
             const active = activeCat === cat;
@@ -180,7 +180,7 @@ export const MenuPage: React.FC = () => {
             <section
               key={category}
               id={`cat-${category.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
-              className="scroll-mt-40"
+              className="cat-section"
             >
               <div className="flex items-center justify-between border-b border-[#DCE1EC] pb-3 mb-5">
                 <div className="flex items-center gap-2.5">

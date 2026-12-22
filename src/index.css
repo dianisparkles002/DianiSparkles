@@ -293,6 +293,37 @@ html.dark textarea::placeholder {
   -webkit-backdrop-filter: blur(18px) saturate(160%);
 }
 
+/* Sticky category bar glides to the very top when the navbar hides */
+.sticky-below-nav {
+  top: 67px;
+  transition:
+    top 300ms cubic-bezier(0, 0, 0.2, 1),
+    box-shadow 300ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+@media (min-width: 640px) {
+  .sticky-below-nav {
+    top: 75px;
+  }
+}
+
+html[data-nav-hidden='true'] .sticky-below-nav {
+  top: 0px;
+  box-shadow: 0 8px 24px rgba(6, 24, 75, 0.12);
+}
+
+html.dark[data-nav-hidden='true'] .sticky-below-nav {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.38);
+}
+
+.cat-section {
+  scroll-margin-top: 148px;
+}
+
+html[data-nav-hidden='true'] .cat-section {
+  scroll-margin-top: 74px;
+}
+
 .text-balance {
   text-wrap: balance;
 }

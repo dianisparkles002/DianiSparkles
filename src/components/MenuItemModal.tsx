@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X, Plus } from 'lucide-react';
 import { MenuItem } from '../types';
@@ -18,7 +18,12 @@ export const MenuItemModal: React.FC<MenuItemModalProps> = ({ item, onClose }) =
   const { lang, addToBasket, setBasketOpen } = useApp();
   const t = getCopy(lang);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
-  const [accompaniment, setAccompaniment] = useState(ACCOMPANIMENT_OPTIONS[0]);
+  const [accompaniment, setAccompaniment] = useState(ACCOMPANIMENT_OPTIONS[0].name);
+
+  useEffect(() => {
+    setSelectedVariantIdx(0);
+    setAccompaniment(ACCOMPANIMENT_OPTIONS[0].name);
+  }, [item?.id]);
 
   return (
     <AnimatePresence>
@@ -44,18 +49,27 @@ export const MenuItemModal: React.FC<MenuItemModalProps> = ({ item, onClose }) =
             {(() => {
               const variant = item.variants?.[selectedVariantIdx];
               const activePrice = variant ? variant.price : item.price;
+              const selectedAcc =
+                ACCOMPANIMENT_OPTIONS.find((a) => a.name === accompaniment) ??
+                ACCOMPANIMENT_OPTIONS[0];
+              const accPrice = item.chooseAccompaniment ? selectedAcc.price : 0;
+              const totalUnitPrice = activePrice + accPrice;
+              const accDisplayLabel =
+                selectedAcc.price > 0
+                  ? `${selectedAcc.name} (+${formatKES(selectedAcc.price)})`
+                  : t.menu.noAccompaniment;
               const imgUrl = getMenuItemImage(item.category, item.image);
 
               const handleAdd = () => {
                 addToBasket({
                   key: `${item.id}:${variant?.label || 'std'}:${
-                    item.chooseAccompaniment ? accompaniment : ''
+                    item.chooseAccompaniment ? selectedAcc.name : ''
                   }`,
                   id: item.id,
                   name: item.name,
                   variantLabel: variant?.label,
-                  accompaniment: item.chooseAccompaniment ? accompaniment : undefined,
-                  price: activePrice,
+                  accompaniment: item.chooseAccompaniment ? accDisplayLabel : undefined,
+                  price: totalUnitPrice,
                   image: imgUrl,
                 });
                 onClose();
@@ -90,7 +104,7 @@ export const MenuItemModal: React.FC<MenuItemModalProps> = ({ item, onClose }) =
                           {item.name}
                         </h2>
                         <span className="text-lg font-semibold text-[#06184B] tabular-nums shrink-0">
-                          {formatKES(activePrice)}
+                          {formatKES(totalUnitPrice)}
                         </span>
                       </div>
                       <p className="mt-2 text-xs text-[#4D5975]">
@@ -160,8 +174,10 @@ export const MenuItemModal: React.FC<MenuItemModalProps> = ({ item, onClose }) =
                           className="w-full px-3.5 py-2.5 text-sm bg-[#F8F9FC] border border-[#DCE1EC] rounded-lg focus:border-[#06184B] focus:outline-none"
                         >
                           {ACCOMPANIMENT_OPTIONS.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
+                            <option key={opt.name} value={opt.name}>
+                              {opt.price === 0
+                                ? t.menu.noAccompaniment
+                                : `${opt.name} (+${formatKES(opt.price)})`}
                             </option>
                           ))}
                         </select>
@@ -169,7 +185,18 @@ export const MenuItemModal: React.FC<MenuItemModalProps> = ({ item, onClose }) =
                     )}
                   </div>
 
-                  <div className="px-6 py-4 border-t border-[#DCE1EC] bg-[#F8F9FC]">
+                  <div className="px-6 py-4 border-t border-[#DCE1EC] bg-[#F8F9FC] space-y-2">
+                    {accPrice > 0 && (
+                      <div className="flex items-center justify-between text-xs text-[#4D5975] tabular-nums">
+                        <span>
+                          {item.name} ({formatKES(activePrice)}) + {selectedAcc.name} (
+                          {formatKES(accPrice)})
+                        </span>
+                        <span className="font-semibold text-[#06184B]">
+                          {formatKES(totalUnitPrice)}
+                        </span>
+                      </div>
+                    )}
                     <motion.button
                       type="button"
                       whileTap={{ scale: 0.98 }}
@@ -179,7 +206,7 @@ export const MenuItemModal: React.FC<MenuItemModalProps> = ({ item, onClose }) =
                     >
                       <Plus className="w-4 h-4" />
                       <span>
-                        {t.actions.addToOrder} · {formatKES(activePrice)}
+                        {t.actions.addToOrder} · {formatKES(totalUnitPrice)}
                       </span>
                     </motion.button>
                   </div>
