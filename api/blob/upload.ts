@@ -1,9 +1,15 @@
-import crypto from 'node:crypto';
 import { put } from '@vercel/blob';
 
-const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'gen-lang-client-0886218863';
+function getServerEnv(): Record<string, string | undefined> {
+  return (
+    (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {}
+  );
+}
+
+const SERVER_ENV = getServerEnv();
+const FIREBASE_PROJECT_ID = SERVER_ENV.FIREBASE_PROJECT_ID || 'gen-lang-client-0886218863';
 const FIRESTORE_DB_ID =
-  process.env.FIRESTORE_DATABASE_ID || 'ai-studio-7c4b8c02-9618-49c4-967d-b40d26ffae7c';
+  SERVER_ENV.FIRESTORE_DATABASE_ID || 'ai-studio-7c4b8c02-9618-49c4-967d-b40d26ffae7c';
 const FIREBASE_JWK_URL =
   'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 
@@ -21,11 +27,25 @@ const ALLOWED_MIME_TYPES = new Map<string, string>([
   ['image/avif', 'avif'],
 ]);
 
-const ALLOWED_FOLDERS = new Set(['hero', 'card', 'thumb', 'menu', 'rooms', 'catering', 'gallery', 'events', 'general']);
+const ALLOWED_FOLDERS = new Set([
+  'hero',
+  'card',
+  'thumb',
+  'menu',
+  'rooms',
+  'catering',
+  'gallery',
+  'events',
+  'general',
+]);
 const MAX_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB (under Vercel serverless 4.5 MB limit)
 
+interface FirebaseJwk extends JsonWebKey {
+  kid?: string;
+}
+
 interface JwkCache {
-  keys: Map<string, crypto.JsonWebKey>;
+  keys: Map<string, FirebaseJwk>;
   expiresAt: number;
 }
 
@@ -42,13 +62,25 @@ function jsonResponse(body: Record<string, unknown>, status: number): Response {
   });
 }
 
-function decodeBase64Url(input: string): Buffer {
+function decodeBase64Url(input: string): Uint8Array<ArrayBuffer> {
   const padded = input.replace(/-/g, '+').replace(/_/g, '/');
   const padLen = (4 - (padded.length % 4)) % 4;
-  return Buffer.from(padded + '='.repeat(padLen), 'base64');
+  const binary = atob(padded + '='.repeat(padLen));
+  const buffer = new ArrayBuffer(binary.length);
+  const bytes = new Uint8Array(buffer);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
 }
 
-async function getFirebasePublicKeys(): Promise<Map<string, crypto.JsonWebKey>> {
+function randomHex(byteCount: number): string {
+  const bytes = new Uint8Array(byteCount);
+  globalThis.crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function getFirebasePublicKeys(): Promise<Map<string, FirebaseJwk>> {
   const now = Date.now();
   if (jwkCache && jwkCache.expiresAt > now) {
     return jwkCache.keys;
@@ -63,8 +95,8 @@ async function getFirebasePublicKeys(): Promise<Map<string, crypto.JsonWebKey>> 
   const maxAgeMatch = cacheControl.match(/max-age=(\d+)/i);
   const ttlSeconds = maxAgeMatch ? Math.min(Number(maxAgeMatch[1]), 3600) : 1800;
 
-  const data = (await res.json()) as { keys?: Array<crypto.JsonWebKey & { kid?: string }> };
-  const keys = new Map<string, crypto.JsonWebKey>();
+  const data = (await res.json()) as { keys?: FirebaseJwk[] };
+  const keys = new Map<string, FirebaseJwk>();
   for (const key of data.keys || []) {
     if (key.kid) {
       keys.set(key.kid, key);
@@ -104,8 +136,9 @@ async function verifyFirebaseIdToken(token: string): Promise<VerifiedToken | nul
   };
 
   try {
-    header = JSON.parse(decodeBase64Url(parts[0]).toString('utf8')) as typeof header;
-    payload = JSON.parse(decodeBase64Url(parts[1]).toString('utf8')) as typeof payload;
+    const decoder = new TextDecoder();
+    header = JSON.parse(decoder.decode(decodeBase64Url(parts[0]))) as typeof header;
+    payload = JSON.parse(decoder.decode(decodeBase64Url(parts[1]))) as typeof payload;
   } catch {
     return null;
   }
@@ -116,13 +149,23 @@ async function verifyFirebaseIdToken(token: string): Promise<VerifiedToken | nul
   const jwk = keys.get(header.kid);
   if (!jwk) return null;
 
-  const signingInput = `${parts[0]}.${parts[1]}`;
+  const cryptoKey = await globalThis.crypto.subtle.importKey(
+    'jwk',
+    jwk,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['verify'],
+  );
+
+  const signingInput = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
   const signature = decodeBase64Url(parts[2]);
-  const publicKey = crypto.createPublicKey({ key: jwk, format: 'jwk' });
-  const verifier = crypto.createVerify('RSA-SHA256');
-  verifier.update(signingInput);
-  verifier.end();
-  if (!verifier.verify(publicKey, signature)) return null;
+  const validSig = await globalThis.crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5',
+    cryptoKey,
+    signature,
+    signingInput,
+  );
+  if (!validSig) return null;
 
   const nowSec = Math.floor(Date.now() / 1000);
   const expectedIssuer = `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`;
@@ -224,6 +267,22 @@ function sanitizeFileStem(rawName: string): string {
   return cleaned || 'photo';
 }
 
+function resolveBlobToken(): string {
+  const env = getServerEnv();
+  const direct = (env.BLOB_READ_WRITE_TOKEN || env.DIANISPARKLES_READ_WRITE_TOKEN || '').trim();
+  if (direct) return direct;
+  for (const [key, value] of Object.entries(env)) {
+    if (
+      key.endsWith('_READ_WRITE_TOKEN') &&
+      typeof value === 'string' &&
+      value.trim().startsWith('vercel_blob_rw_')
+    ) {
+      return value.trim();
+    }
+  }
+  return '';
+}
+
 export async function POST(request: Request): Promise<Response> {
   try {
     const authHeader = request.headers.get('authorization') || '';
@@ -242,25 +301,6 @@ export async function POST(request: Request): Promise<Response> {
     if (!allowed) {
       return jsonResponse({ error: 'Only verified admin accounts can upload images.' }, 403);
     }
-
-    const resolveBlobToken = (): string => {
-      const direct = (
-        process.env.BLOB_READ_WRITE_TOKEN ||
-        process.env.DIANISPARKLES_READ_WRITE_TOKEN ||
-        ''
-      ).trim();
-      if (direct) return direct;
-      for (const [key, value] of Object.entries(process.env)) {
-        if (
-          key.endsWith('_READ_WRITE_TOKEN') &&
-          typeof value === 'string' &&
-          value.trim().startsWith('vercel_blob_rw_')
-        ) {
-          return value.trim();
-        }
-      }
-      return '';
-    };
 
     const blobToken = resolveBlobToken();
     if (!blobToken) {
@@ -321,10 +361,11 @@ export async function POST(request: Request): Promise<Response> {
     const folder = ALLOWED_FOLDERS.has(rawFolder) ? rawFolder : 'general';
     const rawName = typeof uploadBlob.name === 'string' && uploadBlob.name ? uploadBlob.name : 'photo';
     const stem = sanitizeFileStem(rawName);
-    const uniqueId = crypto.randomBytes(6).toString('hex');
+    const uniqueId = randomHex(6);
     const pathname = `media/${folder}/${Date.now()}-${uniqueId}-${stem}.${ext}`;
 
-    const blob = await put(pathname, Buffer.from(bytes), {
+    const uploadBody = new Blob([arrayBuffer], { type: mime });
+    const blob = await put(pathname, uploadBody, {
       access: 'public',
       addRandomSuffix: true,
       contentType: mime,
@@ -345,7 +386,12 @@ export async function POST(request: Request): Promise<Response> {
     const lower = rawMsg.toLowerCase();
     console.error('Vercel Blob upload error:', rawMsg);
 
-    if (lower.includes('access denied') || lower.includes('invalid token') || lower.includes('unauthorized') || lower.includes('forbidden')) {
+    if (
+      lower.includes('access denied') ||
+      lower.includes('invalid token') ||
+      lower.includes('unauthorized') ||
+      lower.includes('forbidden')
+    ) {
       return jsonResponse(
         {
           error:
