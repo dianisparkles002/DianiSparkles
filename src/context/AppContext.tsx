@@ -22,7 +22,6 @@ import {
   query,
   serverTimestamp,
   setDoc,
-  where,
 } from 'firebase/firestore';
 import {
   BasketItem,
@@ -489,11 +488,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
     };
 
-    const contentQuery = query(
-      collection(db, 'site_content'),
-      where('sectionKey', '!=', ''),
-      limit(30),
-    );
+    const contentQuery = query(collection(db, 'site_content'), limit(30));
     const unsubContent = onSnapshot(
       contentQuery,
       (contentSnap) => {
@@ -509,11 +504,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
 
     // Live sync for grouped menu chunks (max 4 docs!)
-    const menuQuery = query(
-      collection(db, 'menu_chunks'),
-      where('chunkKey', '!=', ''),
-      limit(10),
-    );
+    const menuQuery = query(collection(db, 'menu_chunks'), limit(10));
     const unsubMenu = onSnapshot(
       menuQuery,
       (menuSnap) => {
