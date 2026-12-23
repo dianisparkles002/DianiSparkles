@@ -1452,7 +1452,7 @@ export const AdminPage: React.FC = () => {
                     id: safeId('item'),
                     name: 'New Dish / Drink',
                     category: MENU_CATEGORIES[0],
-                    chunk: 'drinks',
+                    chunk: 'kitchen',
                     price: 500,
                     tags: [],
                     available: true,
@@ -1510,8 +1510,22 @@ export const AdminPage: React.FC = () => {
                     <select
                       value={item.category}
                       onChange={(e) => {
+                        const cat = e.target.value;
+                        const c = cat.toLowerCase();
+                        let nextChunk: MenuItem['chunk'] = 'kitchen';
+                        if (c.startsWith('breakfast') || c === 'hot drinks' || c === 'coffee') {
+                          nextChunk = 'breakfast';
+                        } else if (c === 'cocktails' || c === 'beers' || c === 'ciders' || c === 'wines') {
+                          nextChunk = 'drinks';
+                        } else if (
+                          c === 'whiskey' || c === 'gin' || c === 'spirits' ||
+                          c === 'rums' || c === 'vodka' || c === 'tequila' ||
+                          c === 'brandy' || c === 'cream'
+                        ) {
+                          nextChunk = 'spirits';
+                        }
                         const copy = [...menuItems];
-                        copy[realIdx] = { ...item, category: e.target.value };
+                        copy[realIdx] = { ...item, category: cat, chunk: nextChunk };
                         setLocalMenuItems(copy);
                       }}
                       className="md:col-span-3 px-2 py-1.5 border border-[#DCE1EC] rounded"

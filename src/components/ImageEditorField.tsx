@@ -14,9 +14,9 @@ interface ImageEditorFieldProps {
 }
 
 const MAX_CONFIG = {
-  hero: { maxWidth: 1280, targetBytes: 220_000 },
-  card: { maxWidth: 720, targetBytes: 75_000 },
-  thumb: { maxWidth: 520, targetBytes: 42_000 },
+  hero: { maxWidth: 1280, targetBytes: 180_000 },
+  card: { maxWidth: 720, targetBytes: 60_000 },
+  thumb: { maxWidth: 480, targetBytes: 32_000 },
 } as const;
 
 function compressImageToDataUrl(

@@ -145,12 +145,29 @@ export default defineConfig(() => {
             },
             {
               urlPattern: /\/(assets|src\/assets)\/.*\.(png|jpg|jpeg|webp|svg)$/i,
-              handler: 'CacheFirst',
+              handler: 'StaleWhileRevalidate',
               options: {
                 cacheName: 'local-media-cache',
                 expiration: {
                   maxEntries: 60,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: ({ request, url }) =>
+                request.destination === 'image' &&
+                url.protocol === 'https:' &&
+                !url.hostname.includes('public.blob.vercel-storage.com'),
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'remote-images-cache',
+                expiration: {
+                  maxEntries: 100,
+                  maxAgeSeconds: 60 * 60 * 24 * 14,
                 },
                 cacheableResponse: {
                   statuses: [0, 200],

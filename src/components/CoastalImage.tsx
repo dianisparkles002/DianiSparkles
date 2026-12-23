@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Utensils } from 'lucide-react';
 
 interface CoastalImageProps {
@@ -22,13 +22,19 @@ export const CoastalImage: React.FC<CoastalImageProps> = ({
   sizes,
   fetchPriority,
 }) => {
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const showImmediately = eager || Boolean(src?.startsWith('data:'));
   const [failed, setFailed] = useState(false);
-  const [loaded, setLoaded] = useState(eager);
+  const [loaded, setLoaded] = useState(showImmediately);
 
   useEffect(() => {
     setFailed(false);
-    setLoaded(eager);
-  }, [src, eager]);
+    if (showImmediately || (imgRef.current?.complete && imgRef.current.naturalWidth > 0)) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
+  }, [src, showImmediately]);
 
   if (!src || failed) {
     return (
@@ -47,18 +53,19 @@ export const CoastalImage: React.FC<CoastalImageProps> = ({
 
   return (
     <img
+      ref={imgRef}
       src={src}
       srcSet={srcSet}
       sizes={sizes}
       alt={alt}
-      loading={eager ? 'eager' : 'lazy'}
+      loading={showImmediately ? 'eager' : 'lazy'}
       decoding="async"
       fetchPriority={fetchPriority}
       referrerPolicy="no-referrer"
       onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
       className={`${className} ${
-        eager ? '' : `transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`
+        showImmediately ? '' : `transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`
       }`}
     />
   );

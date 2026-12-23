@@ -370,9 +370,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     const isLegacyPlaceholder = (img?: string) =>
-      !img ||
-      img.startsWith('/src/assets/images/diani_') ||
-      img.startsWith('/assets/media/diani_');
+      !img || img.startsWith('/src/assets/images/diani_');
 
     function upgradeLegacyImages<T extends { id: string; image?: string }>(
       saved: T[],
@@ -522,6 +520,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async (sectionKey: string, payload: Record<string, unknown>) => {
       const uid = auth.currentUser?.uid;
       if (!uid) throw new Error('Please sign in as admin first.');
+      const approxBytes = new Blob([JSON.stringify(payload)]).size;
+      if (approxBytes > 950_000) {
+        throw new Error(
+          `This section is too large to save (${Math.round(approxBytes / 1024)} KB, limit ~950 KB). Use image URLs instead of embedding many uploaded photos in one section.`,
+        );
+      }
       const pathStr = `site_content/${sectionKey}`;
       try {
         await setDoc(doc(db, 'site_content', sectionKey), {
@@ -549,6 +553,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     for (const item of items) {
       chunks[item.chunk] = chunks[item.chunk] || [];
       chunks[item.chunk].push(item);
+    }
+    for (const [chunkKey, chunkItems] of Object.entries(chunks)) {
+      const approxBytes = new Blob([JSON.stringify(chunkItems)]).size;
+      if (approxBytes > 950_000) {
+        throw new Error(
+          `Menu group "${chunkKey}" is too large (${Math.round(approxBytes / 1024)} KB, limit ~950 KB). Use hosted image URLs instead of many direct uploads in the same group.`,
+        );
+      }
     }
     for (const [chunkKey, chunkItems] of Object.entries(chunks)) {
       const pathStr = `menu_chunks/${chunkKey}`;
