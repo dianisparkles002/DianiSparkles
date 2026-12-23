@@ -75,7 +75,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 <img
                   src={LOGO_DIANI}
                   alt="Diani Sparkles"
-                  className="w-11 h-11 rounded-full bg-white p-0.5 ring-2 ring-[#F7C948]/70 object-contain shrink-0"
+                  className="w-11 h-11 rounded-full object-cover shrink-0"
                 />
                 <div>
                   <h3
