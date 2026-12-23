@@ -16,8 +16,9 @@ import {
   collection,
   doc,
   getDoc,
-  getDocs,
   limit,
+  onSnapshot,
+  query,
   serverTimestamp,
   setDoc,
 } from 'firebase/firestore';
@@ -360,44 +361,47 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return unsub;
   }, []);
 
-  // Load CMS content once from Firestore (bounded reads)
+  // Live real-time sync for CMS content & menu chunks (bounded reads, works offline via cache)
   useEffect(() => {
-    let active = true;
-    async function loadPublicCMS() {
-      try {
-        const toFastWebp = (img?: string) => {
-          if (!img) return img;
-          const m = img.match(/^\/src\/assets\/images\/([a-zA-Z0-9_-]+)\.jpg$/);
-          return m ? `/assets/media/${m[1]}.webp` : img;
-        };
+    const toFastWebp = (img?: string) => {
+      if (!img) return img;
+      const m = img.match(/^\/src\/assets\/images\/([a-zA-Z0-9_-]+)\.jpg$/);
+      return m ? `/assets/media/${m[1]}.webp` : img;
+    };
 
-        const isLegacyPlaceholder = (img?: string) =>
-          !img ||
-          img.startsWith('/src/assets/images/diani_') ||
-          img.startsWith('/assets/media/diani_');
+    const isLegacyPlaceholder = (img?: string) =>
+      !img ||
+      img.startsWith('/src/assets/images/diani_') ||
+      img.startsWith('/assets/media/diani_');
 
-        function upgradeLegacyImages<T extends { id: string; image?: string }>(
-          saved: T[],
-          defaults: T[],
-        ): T[] {
-          const map = new Map(defaults.map((d) => [d.id, d.image]));
-          return saved.map((item) => {
-            const fresh = map.get(item.id);
-            if (fresh && !isLegacyPlaceholder(fresh) && isLegacyPlaceholder(item.image)) {
-              return { ...item, image: fresh };
-            }
-            const optimized = toFastWebp(item.image);
-            if (optimized !== item.image) {
-              return { ...item, image: optimized };
-            }
-            return item;
-          });
+    function upgradeLegacyImages<T extends { id: string; image?: string }>(
+      saved: T[],
+      defaults: T[],
+    ): T[] {
+      const map = new Map(defaults.map((d) => [d.id, d.image]));
+      return saved.map((item) => {
+        const fresh = map.get(item.id);
+        if (fresh && !isLegacyPlaceholder(fresh) && isLegacyPlaceholder(item.image)) {
+          return { ...item, image: fresh };
         }
+        const optimized = toFastWebp(item.image);
+        if (optimized !== item.image) {
+          return { ...item, image: optimized };
+        }
+        return item;
+      });
+    }
 
-        const contentSnap = await getDocs(
-          collection(db, 'site_content'),
-        );
-        if (!active) return;
+    let contentDone = false;
+    let menuDone = false;
+    const markLoaded = () => {
+      if (contentDone && menuDone) setCmsLoaded(true);
+    };
+
+    const contentQuery = query(collection(db, 'site_content'), limit(30));
+    const unsubContent = onSnapshot(
+      contentQuery,
+      (contentSnap) => {
         contentSnap.forEach((docSnap) => {
           const data = docSnap.data() as { payload?: Record<string, unknown> };
           const p = data?.payload;
@@ -465,10 +469,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               break;
           }
         });
+        contentDone = true;
+        markLoaded();
+      },
+      () => {
+        // Keep cached/default data gracefully if offline or temporarily unavailable
+        contentDone = true;
+        markLoaded();
+      },
+    );
 
-        // Load grouped menu chunks (max 4 docs!)
-        const menuSnap = await getDocs(collection(db, 'menu_chunks'));
-        if (!active) return;
+    // Live sync for grouped menu chunks (max 4 docs!)
+    const menuQuery = query(collection(db, 'menu_chunks'), limit(10));
+    const unsubMenu = onSnapshot(
+      menuQuery,
+      (menuSnap) => {
         if (!menuSnap.empty) {
           const loaded: MenuItem[] = [];
           menuSnap.forEach((docSnap) => {
@@ -479,15 +494,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             setMenuItems(upgradeLegacyImages(loaded, INITIAL_MENU_ITEMS));
           }
         }
-      } catch {
-        // Keep bundled defaults gracefully if collection is empty or offline
-      } finally {
-        if (active) setCmsLoaded(true);
-      }
-    }
-    void loadPublicCMS();
+        menuDone = true;
+        markLoaded();
+      },
+      () => {
+        // Keep cached/default menu gracefully if offline or temporarily unavailable
+        menuDone = true;
+        markLoaded();
+      },
+    );
+
     return () => {
-      active = false;
+      unsubContent();
+      unsubMenu();
     };
   }, []);
 
@@ -546,9 +565,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     setMenuItems(items);
   }, []);
-
-  // Unused import guard for limit in case we extend later
-  void limit;
 
   // Basket actions
   const addToBasket = useCallback((item: Omit<BasketItem, 'quantity'>) => {
