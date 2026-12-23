@@ -118,6 +118,7 @@ export async function testConnection(): Promise<void> {
 export const BOOTSTRAPPED_ADMIN_EMAILS = [
   'dianisparkles002@gmail.com',
   'dianisparkles8@gmail.com',
+  'mutisojackson55@gmail.com',
 ];
 
 export function isBootstrappedAdminEmail(email?: string | null): boolean {

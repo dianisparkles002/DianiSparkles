@@ -265,9 +265,10 @@ export const AdminPage: React.FC = () => {
             Diani Sparkles Admin
           </h1>
           <p className="text-sm text-[#4D5975] leading-relaxed">
-            Sign in with the authorised owner Google account (
-            <strong>dianisparkles002@gmail.com</strong> or{' '}
-            <strong>dianisparkles8@gmail.com</strong>) to edit website pages, menus,
+            Sign in with an authorised admin Google account (
+            <strong>dianisparkles002@gmail.com</strong>,{' '}
+            <strong>dianisparkles8@gmail.com</strong>, or{' '}
+            <strong>mutisojackson55@gmail.com</strong>) to edit website pages, menus,
             catering pricing, PDF catalogue and manage customer bookings.
           </p>
           {user && !isAdmin && (

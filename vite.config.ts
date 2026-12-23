@@ -29,7 +29,7 @@ export default defineConfig(() => {
           description:
             'Fresh Indian Ocean seafood, sunset rooftop bar, comfortable rooms, catering and on-site car wash on Diani Beach.',
           theme_color: '#06184B',
-          background_color: '#06184B',
+          background_color: '#FFFFFF',
           display: 'standalone',
           display_override: ['standalone', 'minimal-ui'],
           prefer_related_applications: false,
