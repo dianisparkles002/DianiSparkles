@@ -18,7 +18,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { getCopy } from '../data/translations';
 import { MenuItem } from '../types';
-import { formatKES, normalizeWhatsAppUrl, updatePageSEO } from '../lib/utils';
+import { formatKES, normalizeWhatsAppUrl, sanitizeHttpUrl, updatePageSEO } from '../lib/utils';
 import { getMenuItemImage, IMAGES } from '../lib/images';
 import { CoastalImage } from '../components/CoastalImage';
 import { MenuItemModal } from '../components/MenuItemModal';
@@ -362,7 +362,10 @@ export const HomePage: React.FC = () => {
             <span>{settings.hours[lang]}</span>
           </div>
           <a
-            href={settings.mapsUrl}
+            href={sanitizeHttpUrl(
+              settings.mapsUrl,
+              'https://www.google.com/maps/search/?api=1&query=-4.3211875,39.5466875',
+            )}
             onClick={() => trackInteraction('maps')}
             target="_blank"
             rel="noopener noreferrer"
@@ -599,7 +602,7 @@ export const HomePage: React.FC = () => {
           </div>
           <div className="lg:col-span-5 min-h-[260px]">
             <CoastalImage
-              src={IMAGES.catering}
+              src={settings.cateringHeroImage || IMAGES.catering}
               alt="Diani Sparkles outdoor coastal wedding catering buffet"
               className="w-full h-full object-cover"
             />

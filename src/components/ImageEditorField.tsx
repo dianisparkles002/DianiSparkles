@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { ImagePlus, Link2, RotateCcw, Upload } from 'lucide-react';
+import { CloudUpload, ImagePlus, Link2, RotateCcw, Upload } from 'lucide-react';
+import { auth } from '../lib/firebase';
 import { IMAGE_PRESETS } from '../lib/images';
 
 interface ImageEditorFieldProps {
@@ -13,17 +14,23 @@ interface ImageEditorFieldProps {
   placeholder?: string;
 }
 
-const MAX_CONFIG = {
+const INLINE_MAX_CONFIG = {
   hero: { maxWidth: 1280, targetBytes: 180_000 },
   card: { maxWidth: 720, targetBytes: 60_000 },
   thumb: { maxWidth: 480, targetBytes: 32_000 },
 } as const;
 
-function compressImageToDataUrl(
+const BLOB_MAX_CONFIG = {
+  hero: { maxWidth: 1600, targetBytes: 320_000 },
+  card: { maxWidth: 1080, targetBytes: 160_000 },
+  thumb: { maxWidth: 720, targetBytes: 90_000 },
+} as const;
+
+function compressImage(
   file: File,
   maxWidth: number,
   targetBytes: number,
-): Promise<{ dataUrl: string; kb: number }> {
+): Promise<{ dataUrl: string; blob: Blob; mime: string; kb: number }> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('Could not read the selected image file.'));
@@ -46,24 +53,32 @@ function compressImageToDataUrl(
         };
 
         try {
-          let dataUrl = tryEncode('image/webp', 0.8);
+          let dataUrl = tryEncode('image/webp', 0.82);
           if (!dataUrl.startsWith('data:image/webp')) {
-            dataUrl = tryEncode('image/jpeg', 0.8);
+            dataUrl = tryEncode('image/jpeg', 0.82);
           }
           const mime = dataUrl.startsWith('data:image/webp') ? 'image/webp' : 'image/jpeg';
-          let quality = 0.72;
+          let quality = 0.76;
           let attempts = 0;
           while (dataUrl.length * 0.75 > targetBytes && attempts < 6) {
-            if (quality > 0.42) {
+            if (quality > 0.44) {
               quality -= 0.1;
             } else {
-              scale *= 0.78;
+              scale *= 0.8;
             }
-            dataUrl = tryEncode(mime, Math.max(0.35, quality));
+            dataUrl = tryEncode(mime, Math.max(0.38, quality));
             attempts += 1;
           }
-          const kb = Math.max(1, Math.round((dataUrl.length * 0.75) / 1024));
-          resolve({ dataUrl, kb });
+
+          const base64 = dataUrl.split(',')[1] || '';
+          const binary = atob(base64);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i += 1) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          const blob = new Blob([bytes], { type: mime });
+          const kb = Math.max(1, Math.round(blob.size / 1024));
+          resolve({ dataUrl, blob, mime, kb });
         } catch (err) {
           reject(err instanceof Error ? err : new Error('Failed to optimize image.'));
         }
@@ -74,20 +89,99 @@ function compressImageToDataUrl(
   });
 }
 
+function buildUploadFileName(originalName: string, mime: string): string {
+  const stem = (originalName || 'photo').replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]+/g, '-');
+  const ext = mime === 'image/webp' ? 'webp' : 'jpg';
+  return `${stem || 'photo'}.${ext}`;
+}
+
 export const ImageEditorField: React.FC<ImageEditorFieldProps> = ({
   label,
   value,
   onChange,
   compact = false,
   kind = 'card',
-  placeholder = 'Paste image URL or upload a file',
+  placeholder = 'Paste image URL or upload to Vercel Blob',
 }) => {
-  const fileRef = useRef<HTMLInputElement | null>(null);
-  const [busy, setBusy] = useState(false);
+  const blobFileRef = useRef<HTMLInputElement | null>(null);
+  const inlineFileRef = useRef<HTMLInputElement | null>(null);
+  const [busyMode, setBusyMode] = useState<'blob' | 'inline' | null>(null);
   const [info, setInfo] = useState('');
   const [err, setErr] = useState('');
 
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleBlobUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setErr('Please choose an image file (JPG, PNG, or WebP).');
+      return;
+    }
+
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      setErr('Please sign in as an admin before uploading to Vercel Blob.');
+      return;
+    }
+
+    setErr('');
+    setInfo('');
+    setBusyMode('blob');
+    try {
+      const cfg = BLOB_MAX_CONFIG[kind];
+      const { blob, mime, kb } = await compressImage(file, cfg.maxWidth, cfg.targetBytes);
+      const idToken = await currentUser.getIdToken();
+
+      const formData = new FormData();
+      formData.append('file', blob, buildUploadFileName(file.name, mime));
+      formData.append('folder', kind);
+
+      const response = await fetch('/api/blob/upload', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: formData,
+      });
+
+      const contentType = response.headers.get('content-type') || '';
+      const isJson = contentType.includes('application/json');
+      const data = isJson ? ((await response.json()) as { url?: string; error?: string }) : null;
+
+      if (!response.ok) {
+        if (response.status === 404 || !isJson) {
+          throw new Error(
+            'Vercel Blob upload route is only active after deploying to Vercel (use Inline Upload for quick preview testing).',
+          );
+        }
+        throw new Error(data?.error || 'Could not upload to Vercel Blob.');
+      }
+
+      let validHttpsUrl = '';
+      if (data?.url) {
+        try {
+          const parsed = new URL(data.url);
+          if (parsed.protocol === 'https:') {
+            validHttpsUrl = parsed.toString();
+          }
+        } catch {
+          validHttpsUrl = '';
+        }
+      }
+      if (!validHttpsUrl) {
+        throw new Error('Vercel Blob did not return a valid HTTPS image URL.');
+      }
+
+      onChange(validHttpsUrl);
+      setInfo(`Uploaded to Vercel Blob (${kb} KB) — click Save to publish live.`);
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : 'Vercel Blob upload failed.');
+    } finally {
+      setBusyMode(null);
+    }
+  };
+
+  const handleInlineUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -97,21 +191,23 @@ export const ImageEditorField: React.FC<ImageEditorFieldProps> = ({
     }
     setErr('');
     setInfo('');
-    setBusy(true);
+    setBusyMode('inline');
     try {
-      const cfg = MAX_CONFIG[kind];
-      const { dataUrl, kb } = await compressImageToDataUrl(file, cfg.maxWidth, cfg.targetBytes);
+      const cfg = INLINE_MAX_CONFIG[kind];
+      const { dataUrl, kb } = await compressImage(file, cfg.maxWidth, cfg.targetBytes);
       onChange(dataUrl);
-      setInfo(`Uploaded & optimized (${kb} KB)`);
+      setInfo(`Embedded inline (${kb} KB) — click Save to publish live.`);
     } catch (error) {
       setErr(error instanceof Error ? error.message : 'Upload failed.');
     } finally {
-      setBusy(false);
+      setBusyMode(null);
     }
   };
 
   const isDataUrl = value?.startsWith('data:image/');
+  const isVercelBlob = Boolean(value && value.includes('.public.blob.vercel-storage.com/'));
   const displayUrlInput = isDataUrl ? '' : value || '';
+  const isBusy = busyMode !== null;
 
   return (
     <div className={compact ? 'space-y-1.5' : 'space-y-2'}>
@@ -136,7 +232,7 @@ export const ImageEditorField: React.FC<ImageEditorFieldProps> = ({
           )}
         </div>
 
-        {/* Link + Upload + Preset Controls */}
+        {/* Link + Vercel Blob Upload + Inline Upload + Preset Controls */}
         <div className="flex-1 min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
             <div className="relative flex-1 min-w-[140px]">
@@ -149,26 +245,45 @@ export const ImageEditorField: React.FC<ImageEditorFieldProps> = ({
                   setErr('');
                   onChange(e.target.value);
                 }}
-                placeholder={isDataUrl ? 'Uploaded image active — paste link to replace' : placeholder}
+                placeholder={isDataUrl ? 'Inline photo active — paste link or upload to Blob' : placeholder}
                 className="w-full pl-7 pr-2 py-1.5 text-xs border border-[#DCE1EC] rounded-md bg-[#F8F9FC] focus:border-[#06184B] focus:outline-none"
               />
             </div>
 
             <input
-              ref={fileRef}
+              ref={blobFileRef}
               type="file"
-              accept="image/*"
-              onChange={(e) => void handleFile(e)}
+              accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+              onChange={(e) => void handleBlobUpload(e)}
               className="hidden"
             />
             <button
               type="button"
-              disabled={busy}
-              onClick={() => fileRef.current?.click()}
+              disabled={isBusy}
+              onClick={() => blobFileRef.current?.click()}
+              title="Upload directly to Vercel Blob storage (recommended for live PWAs)"
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-[#06184B] hover:bg-[#0B256B] text-[#F7C948] text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-60 transition-colors"
             >
+              <CloudUpload className="w-3.5 h-3.5" />
+              <span>{busyMode === 'blob' ? 'Uploading…' : compact ? 'Blob' : 'Upload to Blob'}</span>
+            </button>
+
+            <input
+              ref={inlineFileRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handleInlineUpload(e)}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => inlineFileRef.current?.click()}
+              title="Embed compressed photo directly inside Firestore (quick fallback)"
+              className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md border border-[#DCE1EC] bg-[#F8F9FC] hover:bg-[#EEF2F9] text-[#06184B] text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-60 transition-colors"
+            >
               <Upload className="w-3.5 h-3.5" />
-              <span>{busy ? 'Optimizing…' : 'Upload'}</span>
+              <span>{busyMode === 'inline' ? 'Optimizing…' : 'Inline'}</span>
             </button>
 
             <select
@@ -191,12 +306,13 @@ export const ImageEditorField: React.FC<ImageEditorFieldProps> = ({
               ))}
             </select>
 
-            {isDataUrl && (
+            {(isDataUrl || isVercelBlob) && (
               <button
                 type="button"
                 title="Reset to default preset"
                 onClick={() => {
                   setInfo('');
+                  setErr('');
                   onChange(IMAGE_PRESETS[0].url);
                 }}
                 className="p-1.5 rounded-md border border-[#DCE1EC] text-[#4D5975] hover:text-[#06184B] cursor-pointer"
@@ -208,9 +324,14 @@ export const ImageEditorField: React.FC<ImageEditorFieldProps> = ({
 
           {info && <p className="text-[11px] font-medium text-[#1F7A4C] dark:text-[#6EE7B7]">{info}</p>}
           {err && <p className="text-[11px] font-medium text-[#9B2C2C]">{err}</p>}
+          {!info && !err && isVercelBlob && (
+            <p className="text-[11px] text-[#1F7A4C] dark:text-[#6EE7B7]">
+              Hosted on Vercel Blob — loads fast across all live PWAs.
+            </p>
+          )}
           {!info && !err && isDataUrl && (
             <p className="text-[11px] text-[#4D5975]">
-              Stored as an uploaded photo (click Upload to replace or paste a URL).
+              Stored inline — use Upload to Blob for faster syncing across many photos.
             </p>
           )}
         </div>

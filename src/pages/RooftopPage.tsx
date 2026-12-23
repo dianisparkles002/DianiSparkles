@@ -42,7 +42,7 @@ export const RooftopPage: React.FC = () => {
       {/* Rooftop Hero */}
       <section className="relative bg-[#040E2E] text-white py-20 sm:py-28 overflow-hidden">
         <CoastalImage
-          src={IMAGES.hero}
+          src={settings.heroImage || IMAGES.hero}
           alt="Diani Sparkles rooftop bar deck at sunrise"
           eager
           className="absolute inset-0 w-full h-full object-cover"

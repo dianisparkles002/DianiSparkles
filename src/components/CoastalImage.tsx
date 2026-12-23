@@ -36,6 +36,13 @@ export const CoastalImage: React.FC<CoastalImageProps> = ({
     }
   }, [src, showImmediately]);
 
+  useEffect(() => {
+    if (!failed) return;
+    const retry = () => setFailed(false);
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [failed]);
+
   if (!src || failed) {
     return (
       <div

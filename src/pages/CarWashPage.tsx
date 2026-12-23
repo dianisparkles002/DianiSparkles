@@ -25,7 +25,7 @@ export const CarWashPage: React.FC = () => {
       {/* Hero Banner */}
       <section className="relative bg-[#040E2E] text-white py-16 sm:py-24 overflow-hidden">
         <CoastalImage
-          src={IMAGES.carWash}
+          src={carWashServices[0]?.image || IMAGES.carWash}
           alt="Diani Sparkles on-site car wash detailing service"
           eager
           className="absolute inset-0 w-full h-full object-cover"

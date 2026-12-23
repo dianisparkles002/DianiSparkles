@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { Clock, ExternalLink, Mail, MapPin, Phone } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getCopy } from '../data/translations';
-import { normalizeWhatsAppUrl, updatePageSEO } from '../lib/utils';
+import { normalizeWhatsAppUrl, sanitizeHttpUrl, updatePageSEO } from '../lib/utils';
 import { ReserveForm } from '../components/ReserveForm';
 import {
   FacebookIcon,
@@ -29,15 +29,39 @@ export const ContactPage: React.FC = () => {
     'Hello Diani Sparkles, I would like to get in touch.',
   );
 
+  const safeMapsUrl = sanitizeHttpUrl(
+    settings.mapsUrl,
+    'https://www.google.com/maps/search/?api=1&query=-4.3211875,39.5466875',
+  );
+
   const socials = [
-    { label: 'Facebook', href: settings.facebookUrl, icon: <FacebookIcon className="w-4 h-4" /> },
-    { label: `Instagram (${settings.instagramHandle})`, href: settings.instagramUrl, icon: <InstagramIcon className="w-4 h-4" /> },
-    { label: `TikTok (${settings.tiktokHandle})`, href: settings.tiktokUrl, icon: <TikTokIcon className="w-4 h-4" /> },
+    {
+      label: 'Facebook',
+      href: sanitizeHttpUrl(
+        settings.facebookUrl,
+        'https://www.facebook.com/profile.php?id=61596941510696',
+      ),
+      icon: <FacebookIcon className="w-4 h-4" />,
+    },
+    {
+      label: `Instagram (${settings.instagramHandle})`,
+      href: sanitizeHttpUrl(
+        settings.instagramUrl,
+        'https://www.instagram.com/diani_sparkles_bar_restaurant/',
+      ),
+      icon: <InstagramIcon className="w-4 h-4" />,
+    },
+    {
+      label: `TikTok (${settings.tiktokHandle})`,
+      href: sanitizeHttpUrl(settings.tiktokUrl, 'https://www.tiktok.com/@diani_sparkles?lang=en'),
+      icon: <TikTokIcon className="w-4 h-4" />,
+    },
     {
       label: 'LinkedIn',
-      href:
-        settings.linkedinUrl ||
+      href: sanitizeHttpUrl(
+        settings.linkedinUrl,
         'https://www.linkedin.com/company/diani-sparkles-bar-restaurant/home/?viewAsMember=true',
+      ),
       icon: <LinkedInIcon className="w-4 h-4" />,
     },
   ];
@@ -140,7 +164,7 @@ export const ContactPage: React.FC = () => {
               <span>{t.actions.whatsapp}</span>
             </a>
             <a
-              href={settings.mapsUrl}
+              href={safeMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-[#DCE1EC] text-[#06184B] text-xs font-semibold hover:bg-[#EEF2F9] transition-colors"
@@ -182,7 +206,7 @@ export const ContactPage: React.FC = () => {
               className="w-full h-full border-0"
             />
             <a
-              href={settings.mapsUrl}
+              href={safeMapsUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#06184B] text-[#F7C948] text-xs font-semibold shadow-lg hover:bg-[#0B256B] transition-colors"

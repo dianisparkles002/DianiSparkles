@@ -16,11 +16,13 @@ import {
   collection,
   doc,
   getDoc,
+  getDocsFromServer,
   limit,
   onSnapshot,
   query,
   serverTimestamp,
   setDoc,
+  where,
 } from 'firebase/firestore';
 import {
   BasketItem,
@@ -396,115 +398,158 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (contentDone && menuDone) setCmsLoaded(true);
     };
 
-    const contentQuery = query(collection(db, 'site_content'), limit(30));
+    const applyContentSnap = (
+      contentSnap: { forEach: (cb: (d: { id: string; data: () => unknown }) => void) => void },
+    ) => {
+      contentSnap.forEach((docSnap) => {
+        const data = docSnap.data() as { payload?: Record<string, unknown> };
+        const p = data?.payload;
+        if (!p) return;
+        switch (docSnap.id) {
+          case 'settings': {
+            const incoming = p as Partial<SiteSettings>;
+            const legacyHeroes = new Set([
+              '/src/assets/images/diani_rooftop_hero_1797764989284.jpg',
+              '/assets/aistudio/Vibrant_Rooftop_Caf__Gathering__1__a2f22335.png',
+            ]);
+            const nextHeroImage =
+              !incoming.heroImage || legacyHeroes.has(incoming.heroImage)
+                ? DEFAULT_SITE_SETTINGS.heroImage
+                : incoming.heroImage;
+            setSettings((prev) => ({
+              ...prev,
+              ...incoming,
+              heroImage: nextHeroImage,
+            }));
+            break;
+          }
+          case 'rooms':
+            if (Array.isArray(p.items))
+              setRooms(upgradeLegacyImages(p.items as RoomItem[], DEFAULT_ROOMS));
+            break;
+          case 'car_wash':
+            if (Array.isArray(p.items))
+              setCarWashServices(upgradeLegacyImages(p.items as CarWashService[], DEFAULT_CAR_WASH));
+            break;
+          case 'events':
+            if (Array.isArray(p.items))
+              setEvents(upgradeLegacyImages(p.items as EventItem[], DEFAULT_EVENTS));
+            break;
+          case 'gallery':
+            if (Array.isArray(p.items))
+              setGallery(upgradeLegacyImages(p.items as GalleryItem[], DEFAULT_GALLERY));
+            break;
+          case 'catering_services':
+            if (Array.isArray(p.items))
+              setCateringServices(upgradeLegacyImages(p.items as CateringService[], DEFAULT_CATERING_SERVICES));
+            break;
+          case 'catering_menu':
+            if (Array.isArray(p.items))
+              setCateringMenu(upgradeLegacyImages(p.items as CateringMenuItem[], DEFAULT_CATERING_MENU));
+            break;
+          case 'catering_packages':
+            if (Array.isArray(p.items))
+              setCateringPackages(upgradeLegacyImages(p.items as CateringPackage[], DEFAULT_CATERING_PACKAGES));
+            break;
+          case 'catering_addons':
+            if (Array.isArray(p.items))
+              setCateringAddons(upgradeLegacyImages(p.items as CateringAddon[], DEFAULT_CATERING_ADDONS));
+            if (Array.isArray(p.zones)) setDeliveryZones(p.zones as DeliveryZone[]);
+            break;
+          case 'catering_terms':
+            setCateringTerms((prev) => ({ ...prev, ...(p as Partial<CateringTerms>) }));
+            break;
+          case 'catering_faqs':
+            if (Array.isArray(p.items)) setCateringFaqs(p.items as CateringFAQ[]);
+            if (Array.isArray(p.testimonials)) setTestimonials(p.testimonials as TestimonialItem[]);
+            break;
+          case 'promo_posts':
+            if (Array.isArray(p.items)) setPromoPosts(p.items as PromoPost[]);
+            break;
+        }
+      });
+    };
+
+    const applyMenuSnap = (
+      menuSnap: {
+        empty: boolean;
+        forEach: (cb: (d: { data: () => unknown }) => void) => void;
+      },
+    ) => {
+      if (!menuSnap.empty) {
+        const loaded: MenuItem[] = [];
+        menuSnap.forEach((docSnap) => {
+          const d = docSnap.data() as { items?: MenuItem[] };
+          if (Array.isArray(d.items)) loaded.push(...d.items);
+        });
+        if (loaded.length > 0) {
+          setMenuItems(upgradeLegacyImages(loaded, INITIAL_MENU_ITEMS));
+        }
+      }
+    };
+
+    const contentQuery = query(
+      collection(db, 'site_content'),
+      where('sectionKey', '!=', ''),
+      limit(30),
+    );
     const unsubContent = onSnapshot(
       contentQuery,
       (contentSnap) => {
-        contentSnap.forEach((docSnap) => {
-          const data = docSnap.data() as { payload?: Record<string, unknown> };
-          const p = data?.payload;
-          if (!p) return;
-          switch (docSnap.id) {
-            case 'settings': {
-              const incoming = p as Partial<SiteSettings>;
-              const legacyHeroes = new Set([
-                '/src/assets/images/diani_rooftop_hero_1797764989284.jpg',
-                '/assets/aistudio/Vibrant_Rooftop_Caf__Gathering__1__a2f22335.png',
-              ]);
-              const nextHeroImage =
-                !incoming.heroImage || legacyHeroes.has(incoming.heroImage)
-                  ? DEFAULT_SITE_SETTINGS.heroImage
-                  : incoming.heroImage;
-              setSettings((prev) => ({
-                ...prev,
-                ...incoming,
-                heroImage: nextHeroImage,
-              }));
-              break;
-            }
-            case 'rooms':
-              if (Array.isArray(p.items))
-                setRooms(upgradeLegacyImages(p.items as RoomItem[], DEFAULT_ROOMS));
-              break;
-            case 'car_wash':
-              if (Array.isArray(p.items))
-                setCarWashServices(upgradeLegacyImages(p.items as CarWashService[], DEFAULT_CAR_WASH));
-              break;
-            case 'events':
-              if (Array.isArray(p.items))
-                setEvents(upgradeLegacyImages(p.items as EventItem[], DEFAULT_EVENTS));
-              break;
-            case 'gallery':
-              if (Array.isArray(p.items))
-                setGallery(upgradeLegacyImages(p.items as GalleryItem[], DEFAULT_GALLERY));
-              break;
-            case 'catering_services':
-              if (Array.isArray(p.items))
-                setCateringServices(upgradeLegacyImages(p.items as CateringService[], DEFAULT_CATERING_SERVICES));
-              break;
-            case 'catering_menu':
-              if (Array.isArray(p.items))
-                setCateringMenu(upgradeLegacyImages(p.items as CateringMenuItem[], DEFAULT_CATERING_MENU));
-              break;
-            case 'catering_packages':
-              if (Array.isArray(p.items))
-                setCateringPackages(upgradeLegacyImages(p.items as CateringPackage[], DEFAULT_CATERING_PACKAGES));
-              break;
-            case 'catering_addons':
-              if (Array.isArray(p.items))
-                setCateringAddons(upgradeLegacyImages(p.items as CateringAddon[], DEFAULT_CATERING_ADDONS));
-              if (Array.isArray(p.zones)) setDeliveryZones(p.zones as DeliveryZone[]);
-              break;
-            case 'catering_terms':
-              setCateringTerms((prev) => ({ ...prev, ...(p as Partial<CateringTerms>) }));
-              break;
-            case 'catering_faqs':
-              if (Array.isArray(p.items)) setCateringFaqs(p.items as CateringFAQ[]);
-              if (Array.isArray(p.testimonials)) setTestimonials(p.testimonials as TestimonialItem[]);
-              break;
-            case 'promo_posts':
-              if (Array.isArray(p.items)) setPromoPosts(p.items as PromoPost[]);
-              break;
-          }
-        });
+        applyContentSnap(contentSnap);
         contentDone = true;
         markLoaded();
       },
-      () => {
-        // Keep cached/default data gracefully if offline or temporarily unavailable
+      (err) => {
+        console.warn('Live content sync unavailable:', err?.message || err);
         contentDone = true;
         markLoaded();
       },
     );
 
     // Live sync for grouped menu chunks (max 4 docs!)
-    const menuQuery = query(collection(db, 'menu_chunks'), limit(10));
+    const menuQuery = query(
+      collection(db, 'menu_chunks'),
+      where('chunkKey', '!=', ''),
+      limit(10),
+    );
     const unsubMenu = onSnapshot(
       menuQuery,
       (menuSnap) => {
-        if (!menuSnap.empty) {
-          const loaded: MenuItem[] = [];
-          menuSnap.forEach((docSnap) => {
-            const d = docSnap.data() as { items?: MenuItem[] };
-            if (Array.isArray(d.items)) loaded.push(...d.items);
-          });
-          if (loaded.length > 0) {
-            setMenuItems(upgradeLegacyImages(loaded, INITIAL_MENU_ITEMS));
-          }
-        }
+        applyMenuSnap(menuSnap);
         menuDone = true;
         markLoaded();
       },
-      () => {
-        // Keep cached/default menu gracefully if offline or temporarily unavailable
+      (err) => {
+        console.warn('Live menu sync unavailable:', err?.message || err);
         menuDone = true;
         markLoaded();
       },
     );
 
+    // Force fresh server fetch when a sleeping installed PWA wakes up or reconnects
+    let lastRefresh = Date.now();
+    const refreshFromServer = () => {
+      if (!navigator.onLine || Date.now() - lastRefresh < 10_000) return;
+      lastRefresh = Date.now();
+      void getDocsFromServer(contentQuery)
+        .then((snap) => applyContentSnap(snap))
+        .catch(() => {});
+      void getDocsFromServer(menuQuery)
+        .then((snap) => applyMenuSnap(snap))
+        .catch(() => {});
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refreshFromServer();
+    };
+    window.addEventListener('online', refreshFromServer);
+    document.addEventListener('visibilitychange', onVisible);
+
     return () => {
       unsubContent();
       unsubMenu();
+      window.removeEventListener('online', refreshFromServer);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
 
@@ -520,7 +565,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     async (sectionKey: string, payload: Record<string, unknown>) => {
       const uid = auth.currentUser?.uid;
       if (!uid) throw new Error('Please sign in as admin first.');
-      const approxBytes = new Blob([JSON.stringify(payload)]).size;
+      const cleanPayload = JSON.parse(JSON.stringify(payload)) as Record<string, unknown>;
+      const approxBytes = new Blob([JSON.stringify(cleanPayload)]).size;
       if (approxBytes > 950_000) {
         throw new Error(
           `This section is too large to save (${Math.round(approxBytes / 1024)} KB, limit ~950 KB). Use image URLs instead of embedding many uploaded photos in one section.`,
@@ -530,7 +576,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         await setDoc(doc(db, 'site_content', sectionKey), {
           sectionKey,
-          payload,
+          payload: cleanPayload,
           updatedAt: serverTimestamp(),
           updatedBy: uid,
         });
@@ -544,13 +590,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const saveMenuItems = useCallback(async (items: MenuItem[]) => {
     const uid = auth.currentUser?.uid;
     if (!uid) throw new Error('Please sign in as admin first.');
+    const cleanItems = JSON.parse(JSON.stringify(items)) as MenuItem[];
     const chunks: Record<string, MenuItem[]> = {
       drinks: [],
       spirits: [],
       kitchen: [],
       breakfast: [],
     };
-    for (const item of items) {
+    for (const item of cleanItems) {
       chunks[item.chunk] = chunks[item.chunk] || [];
       chunks[item.chunk].push(item);
     }
@@ -575,7 +622,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         handleFirestoreError(err, OperationType.WRITE, pathStr);
       }
     }
-    setMenuItems(items);
+    setMenuItems(cleanItems);
   }, []);
 
   // Basket actions

@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { getCopy } from '../data/translations';
-import { normalizeWhatsAppUrl } from '../lib/utils';
+import { normalizeWhatsAppUrl, sanitizeHttpUrl } from '../lib/utils';
 import { LOGO_DIANI, LOGO_LANGTECH } from '../lib/images';
 import {
   FacebookIcon,
@@ -128,13 +128,23 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
       : 'Habari Diani Sparkles, ningependa kuuliza kuhusu huduma zenu.',
   );
 
-  const fbUrl = settings.facebookUrl || 'https://www.facebook.com/profile.php?id=61596941510696';
-  const igUrl = settings.instagramUrl || 'https://www.instagram.com/diani_sparkles_bar_restaurant/';
-  const ttUrl = settings.tiktokUrl || 'https://www.tiktok.com/@diani_sparkles?lang=en';
-  const liUrl =
-    settings.linkedinUrl ||
-    'https://www.linkedin.com/company/diani-sparkles-bar-restaurant/home/?viewAsMember=true';
-  const mapLink = settings.mapsUrl || EXACT_MAPS_URL;
+  const fbUrl = sanitizeHttpUrl(
+    settings.facebookUrl,
+    'https://www.facebook.com/profile.php?id=61596941510696',
+  );
+  const igUrl = sanitizeHttpUrl(
+    settings.instagramUrl,
+    'https://www.instagram.com/diani_sparkles_bar_restaurant/',
+  );
+  const ttUrl = sanitizeHttpUrl(
+    settings.tiktokUrl,
+    'https://www.tiktok.com/@diani_sparkles?lang=en',
+  );
+  const liUrl = sanitizeHttpUrl(
+    settings.linkedinUrl,
+    'https://www.linkedin.com/company/diani-sparkles-bar-restaurant/home/?viewAsMember=true',
+  );
+  const mapLink = sanitizeHttpUrl(settings.mapsUrl, EXACT_MAPS_URL);
 
   const handleNav = (to: string) => {
     setMobileMenuOpen(false);

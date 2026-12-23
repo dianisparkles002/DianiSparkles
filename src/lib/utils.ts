@@ -14,8 +14,30 @@ export function normalizeWhatsAppUrl(phoneDigits: string, message: string): stri
 }
 
 export function safeId(prefix = 'rec'): string {
-  const rand = Math.random().toString(36).slice(2, 10);
+  const bytes = new Uint8Array(6);
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.getRandomValues) {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  const rand = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
   return `${prefix}_${Date.now().toString(36)}_${rand}`;
+}
+
+export function sanitizeHttpUrl(raw?: string, fallback = '#'): string {
+  const candidate = (raw || '').trim();
+  if (!candidate) return fallback;
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    // invalid URL falls through to fallback
+  }
+  return fallback;
 }
 
 export function updatePageSEO(options: {
