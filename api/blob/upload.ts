@@ -243,11 +243,26 @@ export async function POST(request: Request): Promise<Response> {
       return jsonResponse({ error: 'Only verified admin accounts can upload images.' }, 403);
     }
 
-    const blobToken = (
-      process.env.BLOB_READ_WRITE_TOKEN ||
-      process.env.DIANISPARKLES_READ_WRITE_TOKEN ||
-      ''
-    ).trim();
+    const resolveBlobToken = (): string => {
+      const direct = (
+        process.env.BLOB_READ_WRITE_TOKEN ||
+        process.env.DIANISPARKLES_READ_WRITE_TOKEN ||
+        ''
+      ).trim();
+      if (direct) return direct;
+      for (const [key, value] of Object.entries(process.env)) {
+        if (
+          key.endsWith('_READ_WRITE_TOKEN') &&
+          typeof value === 'string' &&
+          value.trim().startsWith('vercel_blob_rw_')
+        ) {
+          return value.trim();
+        }
+      }
+      return '';
+    };
+
+    const blobToken = resolveBlobToken();
     if (!blobToken) {
       return jsonResponse(
         {
@@ -271,11 +286,16 @@ export async function POST(request: Request): Promise<Response> {
 
     const formData = await request.formData();
     const file = formData.get('file');
-    if (!(file instanceof Blob)) {
+    if (
+      !file ||
+      typeof file !== 'object' ||
+      typeof (file as Blob).arrayBuffer !== 'function'
+    ) {
       return jsonResponse({ error: 'No image file was provided.' }, 400);
     }
+    const uploadBlob = file as Blob & { name?: string };
 
-    const mime = (file.type || '').toLowerCase();
+    const mime = (uploadBlob.type || '').toLowerCase();
     const ext = ALLOWED_MIME_TYPES.get(mime);
     if (!ext) {
       return jsonResponse(
@@ -284,11 +304,11 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
 
-    if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
+    if (uploadBlob.size <= 0 || uploadBlob.size > MAX_UPLOAD_BYTES) {
       return jsonResponse({ error: 'Image must be larger than 0 bytes and under 4 MB.' }, 400);
     }
 
-    const arrayBuffer = await file.arrayBuffer();
+    const arrayBuffer = await uploadBlob.arrayBuffer();
     const bytes = new Uint8Array(arrayBuffer);
     if (!matchesImageMagicBytes(bytes, mime)) {
       return jsonResponse(
@@ -299,7 +319,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const rawFolder = String(formData.get('folder') || 'general').toLowerCase();
     const folder = ALLOWED_FOLDERS.has(rawFolder) ? rawFolder : 'general';
-    const rawName = file instanceof File ? file.name : 'photo';
+    const rawName = typeof uploadBlob.name === 'string' && uploadBlob.name ? uploadBlob.name : 'photo';
     const stem = sanitizeFileStem(rawName);
     const uniqueId = crypto.randomBytes(6).toString('hex');
     const pathname = `media/${folder}/${Date.now()}-${uniqueId}-${stem}.${ext}`;
@@ -321,7 +341,37 @@ export async function POST(request: Request): Promise<Response> {
       200,
     );
   } catch (err) {
-    console.error('Vercel Blob upload error:', err instanceof Error ? err.message : err);
+    const rawMsg = err instanceof Error ? err.message : String(err);
+    const lower = rawMsg.toLowerCase();
+    console.error('Vercel Blob upload error:', rawMsg);
+
+    if (lower.includes('access denied') || lower.includes('invalid token') || lower.includes('unauthorized') || lower.includes('forbidden')) {
+      return jsonResponse(
+        {
+          error:
+            'Vercel Blob rejected the token. Check that your rotated DIANISPARKLES_READ_WRITE_TOKEN is saved in Vercel Environment Variables and redeploy.',
+        },
+        403,
+      );
+    }
+    if (lower.includes('private') && lower.includes('public')) {
+      return jsonResponse(
+        {
+          error:
+            'Your Vercel Blob store is set to Private. Create a Public Blob store so live website images can load for visitors.',
+        },
+        400,
+      );
+    }
+    if (lower.includes('store') && (lower.includes('not found') || lower.includes('does not exist'))) {
+      return jsonResponse(
+        {
+          error:
+            'Vercel Blob store could not be found. Reconnect the Blob store to this project in Vercel Storage and redeploy.',
+        },
+        404,
+      );
+    }
     return jsonResponse({ error: 'Image upload failed. Please try again.' }, 500);
   }
 }
