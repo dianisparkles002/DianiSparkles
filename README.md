@@ -167,7 +167,7 @@ If you want a smaller deployed bundle and don't want raw reference documents ser
 | **404 when refreshing `/menu`, `/catering`, or `/admin`** | On Vercel, verify `vercel.json` is in the repo root. On Netlify, add `public/_redirects` containing `/* /index.html 200`. |
 | **Google Sign-In fails on `/admin` (`auth/unauthorized-domain`)** | Add your live domain (without `https://`) under **Firebase Console → Authentication → Settings → Authorized domains**. |
 | **"Permission denied" when saving in `/admin`** | Confirm you signed in with a verified authorized admin email (`dianisparkles002@gmail.com`, `dianisparkles8@gmail.com`, or `mutisojackson55@gmail.com`, or a UID listed in the `admins` Firestore collection). |
-| **Hero or menu images look outdated after deploying** | Hard-refresh your browser (`Ctrl+Shift+R` / `Cmd+Shift+R`). If you previously saved a custom image in `/admin`, update it directly inside `/admin`. |
+| **Admin image changes are not showing on another device or installed PWA** | Save the image change in `/admin`. CMS updates sync live through Firestore, and image requests use network-first caching while online; cached images remain available offline and refresh after reconnecting. |
 | **Build fails on host** | Run `npm run lint && npm run build` locally to check for any TypeScript or bundling errors before pushing. |
 
 ---

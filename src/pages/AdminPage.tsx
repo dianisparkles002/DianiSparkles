@@ -599,7 +599,7 @@ export const AdminPage: React.FC = () => {
                   Hero Section Background Image
                 </h3>
                 <p className="text-xs text-[#4D5975]">
-                  Upload a photo directly or paste an image link, then save to update the homepage hero live.
+                  Upload a photo directly or paste an image link, then save to publish it across connected devices and installed PWAs.
                 </p>
               </div>
               <button

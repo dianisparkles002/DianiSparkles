@@ -131,12 +131,15 @@ export default defineConfig(() => {
             },
             {
               urlPattern: /^https:\/\/.*\.public\.blob\.vercel-storage\.com\/.*/i,
-              handler: 'StaleWhileRevalidate',
+              handler: 'NetworkFirst',
               options: {
                 cacheName: 'menu-images-cache',
                 expiration: {
                   maxEntries: 150,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                fetchOptions: {
+                  cache: 'no-cache',
                 },
                 cacheableResponse: {
                   statuses: [0, 200],
@@ -145,12 +148,15 @@ export default defineConfig(() => {
             },
             {
               urlPattern: /\/(assets|src\/assets)\/.*\.(png|jpg|jpeg|webp|svg)$/i,
-              handler: 'StaleWhileRevalidate',
+              handler: 'NetworkFirst',
               options: {
                 cacheName: 'local-media-cache',
                 expiration: {
                   maxEntries: 60,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                fetchOptions: {
+                  cache: 'no-cache',
                 },
                 cacheableResponse: {
                   statuses: [0, 200],
@@ -162,12 +168,15 @@ export default defineConfig(() => {
                 request.destination === 'image' &&
                 url.protocol === 'https:' &&
                 !url.hostname.includes('public.blob.vercel-storage.com'),
-              handler: 'StaleWhileRevalidate',
+              handler: 'NetworkFirst',
               options: {
                 cacheName: 'remote-images-cache',
                 expiration: {
                   maxEntries: 100,
                   maxAgeSeconds: 60 * 60 * 24 * 14,
+                },
+                fetchOptions: {
+                  cache: 'no-cache',
                 },
                 cacheableResponse: {
                   statuses: [0, 200],
