@@ -124,14 +124,14 @@ If you purchase a domain name (e.g., `dianisparkles.co.ke` or `dianisparkles.com
 
 ---
 
-## Step 4 (Optional): Update Security Rules
+## Step 4: Deploy Firestore Rules
 
-Database rules live in `firestore.rules`. If you ever edit `firestore.rules` locally, deploy them using the Firebase CLI:
+The app uses a named Firestore database. Its ID is configured in `firebase.json`; deploy rules to the matching Firebase project and database whenever `firestore.rules` changes:
 
 ```bash
 npm install -g firebase-tools
 firebase login
-firebase deploy --only firestore:rules
+firebase deploy --only firestore:rules --project gen-lang-client-0886218863
 ```
 
 ---

@@ -124,7 +124,8 @@ service cloud.firestore {
     // Publicly readable website content; admin-only writes
     match /site_content/{docId} {
       allow get: if isValidId(docId);
-      allow list: if resource.data.sectionKey is string;
+      // These collections are public; client query filters cannot prove field types.
+      allow list: if true;
       allow create: if isAdmin() && isValidId(docId) && isValidSiteContent(incoming())
         && incoming().sectionKey == docId
         && incoming().updatedAt == request.time;
@@ -138,7 +139,8 @@ service cloud.firestore {
     // Publicly readable grouped menus; admin-only writes
     match /menu_chunks/{chunkId} {
       allow get: if isValidId(chunkId);
-      allow list: if resource.data.chunkKey is string;
+      // These collections are public; client query filters cannot prove field types.
+      allow list: if true;
       allow create: if isAdmin() && isValidId(chunkId) && isValidMenuChunk(incoming())
         && incoming().chunkKey == chunkId
         && incoming().updatedAt == request.time;
