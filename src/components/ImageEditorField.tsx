@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { CloudUpload, ImagePlus, Link2, RotateCcw, Upload } from 'lucide-react';
 import { auth } from '../lib/firebase';
-import { IMAGE_PRESETS } from '../lib/images';
+import { extractGoogleDriveFileId, IMAGE_PRESETS, normalizeImageUrl } from '../lib/images';
 
 interface ImageEditorFieldProps {
   label?: string;
@@ -101,7 +101,7 @@ export const ImageEditorField: React.FC<ImageEditorFieldProps> = ({
   onChange,
   compact = false,
   kind = 'card',
-  placeholder = 'Paste image URL or upload to Vercel Blob',
+  placeholder = 'Paste image URL, Google Drive link, or upload',
 }) => {
   const blobFileRef = useRef<HTMLInputElement | null>(null);
   const inlineFileRef = useRef<HTMLInputElement | null>(null);
@@ -206,6 +206,8 @@ export const ImageEditorField: React.FC<ImageEditorFieldProps> = ({
 
   const isDataUrl = value?.startsWith('data:image/');
   const isVercelBlob = Boolean(value && value.includes('.public.blob.vercel-storage.com/'));
+  const isGoogleDrive = Boolean(extractGoogleDriveFileId(value));
+  const previewSrc = normalizeImageUrl(value);
   const displayUrlInput = isDataUrl ? '' : value || '';
   const isBusy = busyMode !== null;
 
@@ -219,12 +221,13 @@ export const ImageEditorField: React.FC<ImageEditorFieldProps> = ({
             compact ? 'w-11 h-11 rounded-md' : 'w-20 h-16 rounded-lg'
           } overflow-hidden border border-[#DCE1EC] bg-[#EEF2F9] shrink-0 flex items-center justify-center`}
         >
-          {value ? (
+          {previewSrc ? (
             <img
-              src={value}
+              src={previewSrc}
               alt={label || 'Preview'}
               loading="lazy"
               decoding="async"
+              referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
             />
           ) : (
@@ -241,9 +244,19 @@ export const ImageEditorField: React.FC<ImageEditorFieldProps> = ({
                 type="text"
                 value={displayUrlInput}
                 onChange={(e) => {
-                  setInfo('');
+                  const raw = e.target.value;
+                  const driveId = extractGoogleDriveFileId(raw);
                   setErr('');
-                  onChange(e.target.value);
+                  if (driveId) {
+                    const directUrl = `https://lh3.googleusercontent.com/d/${driveId}`;
+                    onChange(directUrl);
+                    setInfo(
+                      "Google Drive link converted — make sure sharing is set to 'Anyone with the link', then press Save.",
+                    );
+                  } else {
+                    setInfo('');
+                    onChange(raw);
+                  }
                 }}
                 placeholder={isDataUrl ? 'Inline photo active — paste link or upload to Blob' : placeholder}
                 className="w-full pl-7 pr-2 py-1.5 text-xs border border-[#DCE1EC] rounded-md bg-[#F8F9FC] focus:border-[#06184B] focus:outline-none"
@@ -306,7 +319,7 @@ export const ImageEditorField: React.FC<ImageEditorFieldProps> = ({
               ))}
             </select>
 
-            {(isDataUrl || isVercelBlob) && (
+            {(isDataUrl || isVercelBlob || isGoogleDrive) && (
               <button
                 type="button"
                 title="Reset to default preset"
@@ -324,6 +337,11 @@ export const ImageEditorField: React.FC<ImageEditorFieldProps> = ({
 
           {info && <p className="text-[11px] font-medium text-[#1F7A4C] dark:text-[#6EE7B7]">{info}</p>}
           {err && <p className="text-[11px] font-medium text-[#9B2C2C]">{err}</p>}
+          {!info && !err && isGoogleDrive && (
+            <p className="text-[11px] text-[#1F7A4C] dark:text-[#6EE7B7]">
+              Google Drive image active — ensure sharing is &ldquo;Anyone with the link&rdquo; so guests can view it.
+            </p>
+          )}
           {!info && !err && isVercelBlob && (
             <p className="text-[11px] text-[#1F7A4C] dark:text-[#6EE7B7]">
               Hosted on Vercel Blob — loads fast across all live PWAs.

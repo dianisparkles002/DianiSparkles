@@ -60,6 +60,7 @@ import {
   DEFAULT_SITE_SETTINGS,
 } from '../data/siteData';
 import { INITIAL_MENU_ITEMS } from '../data/menuData';
+import { normalizeImageUrl } from '../lib/images';
 import {
   DEFAULT_CATERING_ADDONS,
   DEFAULT_CATERING_FAQS,
@@ -561,25 +562,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     await signOut(auth);
   }, []);
 
+  const runWithTimeout = async <T,>(promise: Promise<T>, ms: number, message: string): Promise<T> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        promise,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error(message)), ms);
+        }),
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  };
+
+  const normalizeMediaFields = (input: Record<string, unknown>): Record<string, unknown> => {
+    const out: Record<string, unknown> = { ...input };
+    if (typeof out.heroImage === 'string') {
+      out.heroImage = normalizeImageUrl(out.heroImage);
+    }
+    if (typeof out.cateringHeroImage === 'string') {
+      out.cateringHeroImage = normalizeImageUrl(out.cateringHeroImage);
+    }
+    if (Array.isArray(out.items)) {
+      out.items = out.items.map((entry) => {
+        if (entry && typeof entry === 'object' && 'image' in entry && typeof (entry as { image?: unknown }).image === 'string') {
+          return {
+            ...(entry as Record<string, unknown>),
+            image: normalizeImageUrl((entry as { image: string }).image),
+          };
+        }
+        return entry;
+      });
+    }
+    return out;
+  };
+
   const saveSection = useCallback(
     async (sectionKey: string, payload: Record<string, unknown>) => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        throw new Error('You appear to be offline. Reconnect to the internet and press Save again.');
+      }
       const uid = auth.currentUser?.uid;
       if (!uid) throw new Error('Please sign in as admin first.');
-      const cleanPayload = JSON.parse(JSON.stringify(payload)) as Record<string, unknown>;
+      const normalized = normalizeMediaFields(payload);
+      const cleanPayload = JSON.parse(JSON.stringify(normalized)) as Record<string, unknown>;
       const approxBytes = new Blob([JSON.stringify(cleanPayload)]).size;
       if (approxBytes > 950_000) {
         throw new Error(
-          `This section is too large to save (${Math.round(approxBytes / 1024)} KB, limit ~950 KB). Use image URLs instead of embedding many uploaded photos in one section.`,
+          `This section is too large to save (${Math.round(approxBytes / 1024)} KB, limit ~950 KB). Use Google Drive or Vercel Blob image links instead of embedding many inline photos.`,
         );
       }
       const pathStr = `site_content/${sectionKey}`;
       try {
-        await setDoc(doc(db, 'site_content', sectionKey), {
-          sectionKey,
-          payload: cleanPayload,
-          updatedAt: serverTimestamp(),
-          updatedBy: uid,
-        });
+        await runWithTimeout(
+          setDoc(doc(db, 'site_content', sectionKey), {
+            sectionKey,
+            payload: cleanPayload,
+            updatedAt: serverTimestamp(),
+            updatedBy: uid,
+          }),
+          20_000,
+          'Saving timed out. Please check your internet connection and press Save again.',
+        );
       } catch (err) {
         handleFirestoreError(err, OperationType.WRITE, pathStr);
       }
@@ -588,9 +633,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const saveMenuItems = useCallback(async (items: MenuItem[]) => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      throw new Error('You appear to be offline. Reconnect to the internet and press Save again.');
+    }
     const uid = auth.currentUser?.uid;
     if (!uid) throw new Error('Please sign in as admin first.');
-    const cleanItems = JSON.parse(JSON.stringify(items)) as MenuItem[];
+    const normalizedItems = items.map((item) => ({
+      ...item,
+      ...(typeof item.image === 'string' ? { image: normalizeImageUrl(item.image) } : {}),
+    }));
+    const cleanItems = JSON.parse(JSON.stringify(normalizedItems)) as MenuItem[];
     const chunks: Record<string, MenuItem[]> = {
       drinks: [],
       spirits: [],
@@ -605,19 +657,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const approxBytes = new Blob([JSON.stringify(chunkItems)]).size;
       if (approxBytes > 950_000) {
         throw new Error(
-          `Menu group "${chunkKey}" is too large (${Math.round(approxBytes / 1024)} KB, limit ~950 KB). Use hosted image URLs instead of many direct uploads in the same group.`,
+          `Menu group "${chunkKey}" is too large (${Math.round(approxBytes / 1024)} KB, limit ~950 KB). Use Google Drive or Vercel Blob image links instead of many inline uploads in the same group.`,
         );
       }
     }
     for (const [chunkKey, chunkItems] of Object.entries(chunks)) {
       const pathStr = `menu_chunks/${chunkKey}`;
       try {
-        await setDoc(doc(db, 'menu_chunks', chunkKey), {
-          chunkKey,
-          items: chunkItems,
-          updatedAt: serverTimestamp(),
-          updatedBy: uid,
-        });
+        await runWithTimeout(
+          setDoc(doc(db, 'menu_chunks', chunkKey), {
+            chunkKey,
+            items: chunkItems,
+            updatedAt: serverTimestamp(),
+            updatedBy: uid,
+          }),
+          20_000,
+          'Saving menu timed out. Please check your internet connection and press Save again.',
+        );
       } catch (err) {
         handleFirestoreError(err, OperationType.WRITE, pathStr);
       }

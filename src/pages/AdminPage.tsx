@@ -109,6 +109,7 @@ export const AdminPage: React.FC = () => {
 
   const [tab, setTab] = useState<AdminTab>('dashboard');
   const [statusMsg, setStatusMsg] = useState('');
+  const [statusKind, setStatusKind] = useState<'success' | 'error'>('success');
   const [saving, setSaving] = useState(false);
   const [authError, setAuthError] = useState('');
   const [signingIn, setSigningIn] = useState(false);
@@ -145,10 +146,37 @@ export const AdminPage: React.FC = () => {
     });
   }, []);
 
-  const flash = (msg: string) => {
-    setStatusMsg(msg);
-    setTimeout(() => setStatusMsg(''), 4000);
+  const formatSaveError = (err: unknown): string => {
+    const raw = err instanceof Error ? err.message : String(err || 'Save failed.');
+    try {
+      const parsed = JSON.parse(raw) as { error?: string };
+      if (parsed && typeof parsed.error === 'string') {
+        const inner = parsed.error;
+        if (inner.toLowerCase().includes('permission')) {
+          return 'Permission denied — please sign out and sign back in with a verified admin account.';
+        }
+        return inner;
+      }
+    } catch {
+      // plain text error message
+    }
+    if (raw.toLowerCase().includes('permission')) {
+      return 'Permission denied — please sign out and sign back in with a verified admin account.';
+    }
+    return raw || 'Save failed. Please try again.';
   };
+
+  const flash = (msg: string, kind: 'success' | 'error' = 'success') => {
+    setStatusKind(kind);
+    setStatusMsg(msg);
+  };
+
+  useEffect(() => {
+    if (!statusMsg) return;
+    const ms = statusKind === 'error' ? 8000 : 4500;
+    const timer = setTimeout(() => setStatusMsg(''), ms);
+    return () => clearTimeout(timer);
+  }, [statusMsg, statusKind]);
 
   const loadInbox = async () => {
     if (!isAdmin) return;
@@ -207,9 +235,9 @@ export const AdminPage: React.FC = () => {
     setSaving(true);
     try {
       await saveSection(key, payload);
-      flash(`${label} saved live.`);
+      flash(`${label} saved live.`, 'success');
     } catch (err) {
-      flash(err instanceof Error ? err.message : 'Save failed.');
+      flash(formatSaveError(err), 'error');
     } finally {
       setSaving(false);
     }
@@ -497,10 +525,22 @@ export const AdminPage: React.FC = () => {
 
       {statusMsg && (
         <div
-          role="status"
-          className="px-4 py-3 rounded-md bg-[#EEF2F9] border border-[#06184B]/20 text-sm font-medium text-[#06184B]"
+          role={statusKind === 'error' ? 'alert' : 'status'}
+          className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] max-w-lg w-[calc(100%-2rem)] px-4 py-3 rounded-xl shadow-xl border flex items-center justify-between gap-3 text-sm font-medium ${
+            statusKind === 'error'
+              ? 'bg-[#FEF2F2] border-[#FECACA] text-[#9B2C2C]'
+              : 'bg-[#06184B] border-[#F7C948]/50 text-[#F7C948]'
+          }`}
         >
-          {statusMsg}
+          <span className="leading-snug">{statusMsg}</span>
+          <button
+            type="button"
+            onClick={() => setStatusMsg('')}
+            aria-label="Dismiss notification"
+            className="text-xs font-bold opacity-80 hover:opacity-100 px-1.5 py-0.5 rounded cursor-pointer shrink-0"
+          >
+            ✕
+          </button>
         </div>
       )}
 
@@ -1139,11 +1179,12 @@ export const AdminPage: React.FC = () => {
               <h2 className="font-display text-2xl font-semibold">Rooms & Rates</h2>
               <button
                 type="button"
+                disabled={saving}
                 onClick={() => void persistSection('rooms', { items: rooms }, 'Rooms')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
                 <Save className="w-3.5 h-3.5" />
-                <span>Save rooms</span>
+                <span>{saving ? 'Saving…' : 'Save rooms'}</span>
               </button>
             </div>
             {rooms.map((r, idx) => (
@@ -1190,11 +1231,12 @@ export const AdminPage: React.FC = () => {
               <h2 className="font-display text-2xl font-semibold">Car Wash Services</h2>
               <button
                 type="button"
+                disabled={saving}
                 onClick={() => void persistSection('car_wash', { items: carWashServices }, 'Car wash')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
                 <Save className="w-3.5 h-3.5" />
-                <span>Save car wash</span>
+                <span>{saving ? 'Saving…' : 'Save car wash'}</span>
               </button>
             </div>
             <div className="space-y-3">
@@ -1279,10 +1321,11 @@ export const AdminPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={() => void persistSection('events', { items: events }, 'Events')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                 >
-                  <Save className="w-3.5 h-3.5" /> Save events
+                  <Save className="w-3.5 h-3.5" /> {saving ? 'Saving…' : 'Save events'}
                 </button>
               </div>
             </div>
@@ -1377,10 +1420,11 @@ export const AdminPage: React.FC = () => {
                 </button>
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={() => void persistSection('gallery', { items: gallery }, 'Gallery')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                 >
-                  <Save className="w-3.5 h-3.5" /> Save gallery
+                  <Save className="w-3.5 h-3.5" /> {saving ? 'Saving…' : 'Save gallery'}
                 </button>
               </div>
             </div>
@@ -1470,14 +1514,14 @@ export const AdminPage: React.FC = () => {
                   setSaving(true);
                   try {
                     await saveMenuItems(menuItems);
-                    flash('Menu saved to Firestore.');
+                    flash('Menu saved live to Firestore.', 'success');
                   } catch (err) {
-                    flash(err instanceof Error ? err.message : 'Save failed.');
+                    flash(formatSaveError(err), 'error');
                   } finally {
                     setSaving(false);
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
                 <Save className="w-3.5 h-3.5" /> {saving ? 'Saving…' : 'Save entire menu'}
               </button>
@@ -1594,12 +1638,13 @@ export const AdminPage: React.FC = () => {
               <h2 className="font-display text-2xl font-semibold">Packages & Placeholder Pricing</h2>
               <button
                 type="button"
+                disabled={saving}
                 onClick={() =>
                   void persistSection('catering_packages', { items: cateringPackages }, 'Catering packages')
                 }
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
-                <Save className="w-3.5 h-3.5" /> Save packages
+                <Save className="w-3.5 h-3.5" /> {saving ? 'Saving…' : 'Save packages'}
               </button>
             </div>
             <div className="space-y-3">
@@ -1659,6 +1704,7 @@ export const AdminPage: React.FC = () => {
               <h2 className="font-display text-2xl font-semibold">Add-ons & Delivery Zones</h2>
               <button
                 type="button"
+                disabled={saving}
                 onClick={() =>
                   void persistSection(
                     'catering_addons',
@@ -1666,9 +1712,9 @@ export const AdminPage: React.FC = () => {
                     'Add-ons & delivery zones',
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
-                <Save className="w-3.5 h-3.5" /> Save add-ons & zones
+                <Save className="w-3.5 h-3.5" /> {saving ? 'Saving…' : 'Save add-ons & zones'}
               </button>
             </div>
             <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
@@ -1752,6 +1798,7 @@ export const AdminPage: React.FC = () => {
               <h2 className="font-display text-2xl font-semibold">Booking & Payment Terms</h2>
               <button
                 type="button"
+                disabled={saving}
                 onClick={() =>
                   void persistSection(
                     'catering_terms',
@@ -1759,9 +1806,9 @@ export const AdminPage: React.FC = () => {
                     'Terms & payment info',
                   )
                 }
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
               >
-                <Save className="w-3.5 h-3.5" /> Save terms
+                <Save className="w-3.5 h-3.5" /> {saving ? 'Saving…' : 'Save terms'}
               </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
@@ -1827,21 +1874,23 @@ export const AdminPage: React.FC = () => {
               <div className="flex gap-2">
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={() =>
                     void persistSection('catering_services', { items: cateringServices }, 'Catering services')
                   }
-                  className="px-3.5 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                 >
-                  Save services
+                  {saving ? 'Saving…' : 'Save services'}
                 </button>
                 <button
                   type="button"
+                  disabled={saving}
                   onClick={() =>
                     void persistSection('catering_menu', { items: cateringMenu }, 'Catering menu')
                   }
-                  className="px-3.5 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
                 >
-                  Save menu catalogue
+                  {saving ? 'Saving…' : 'Save menu catalogue'}
                 </button>
               </div>
             </div>
@@ -2082,10 +2131,11 @@ export const AdminPage: React.FC = () => {
             </div>
             <button
               type="button"
+              disabled={saving}
               onClick={() => void persistSection('promo_posts', { items: promoPosts }, 'Promo posts')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[#06184B] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
             >
-              <Save className="w-3.5 h-3.5" /> Save edits
+              <Save className="w-3.5 h-3.5" /> {saving ? 'Saving…' : 'Save edits'}
             </button>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

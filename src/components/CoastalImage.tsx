@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Utensils } from 'lucide-react';
+import { normalizeImageUrl } from '../lib/images';
 
 interface CoastalImageProps {
   src?: string;
@@ -23,7 +24,8 @@ export const CoastalImage: React.FC<CoastalImageProps> = ({
   fetchPriority,
 }) => {
   const imgRef = useRef<HTMLImageElement | null>(null);
-  const showImmediately = eager || Boolean(src?.startsWith('data:'));
+  const resolvedSrc = normalizeImageUrl(src);
+  const showImmediately = eager || Boolean(resolvedSrc.startsWith('data:'));
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(showImmediately);
 
@@ -34,7 +36,7 @@ export const CoastalImage: React.FC<CoastalImageProps> = ({
     } else {
       setLoaded(false);
     }
-  }, [src, showImmediately]);
+  }, [resolvedSrc, showImmediately]);
 
   useEffect(() => {
     if (!failed) return;
@@ -43,7 +45,7 @@ export const CoastalImage: React.FC<CoastalImageProps> = ({
     return () => window.removeEventListener('online', retry);
   }, [failed]);
 
-  if (!src || failed) {
+  if (!resolvedSrc || failed) {
     return (
       <div
         className={`flex flex-col items-center justify-center bg-gradient-to-br from-[#EEF2F9] via-[#F0F2F7] to-[#FEF8E7] text-[#06184B] p-4 text-center ${className}`}
@@ -61,7 +63,7 @@ export const CoastalImage: React.FC<CoastalImageProps> = ({
   return (
     <img
       ref={imgRef}
-      src={src}
+      src={resolvedSrc}
       srcSet={srcSet}
       sizes={sizes}
       alt={alt}

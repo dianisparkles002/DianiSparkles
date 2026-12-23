@@ -52,8 +52,59 @@ export const IMAGE_PRESETS = [
   { label: 'Rooftop Live Music Night', url: IMAGES.eventNight },
 ];
 
+export function extractGoogleDriveFileId(raw?: string): string | null {
+  const input = (raw || '').trim();
+  if (!input) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(input);
+  } catch {
+    return null;
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  const isDriveHost =
+    host === 'drive.google.com' ||
+    host === 'drive.usercontent.google.com' ||
+    host === 'docs.google.com' ||
+    /^lh[2-6]\.googleusercontent\.com$/.test(host);
+
+  if (!isDriveHost) return null;
+
+  const isValidId = (id: string | null | undefined): id is string =>
+    Boolean(id && /^[a-zA-Z0-9_-]{10,120}$/.test(id));
+
+  // Pattern 1: /file/d/{id}/... or /d/{id}
+  const pathMatch = parsed.pathname.match(/\/(?:file\/)?d\/([a-zA-Z0-9_-]{10,120})/);
+  if (pathMatch && isValidId(pathMatch[1])) {
+    return pathMatch[1];
+  }
+
+  // Pattern 2: ?id={id} (open?id=..., uc?export=view&id=..., thumbnail?id=..., download?id=...)
+  const idParam = parsed.searchParams.get('id');
+  if (isValidId(idParam)) {
+    return idParam;
+  }
+
+  return null;
+}
+
+export function normalizeImageUrl(raw?: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('data:image/') || trimmed.startsWith('/')) {
+    return trimmed;
+  }
+  const driveId = extractGoogleDriveFileId(trimmed);
+  if (driveId) {
+    return `https://lh3.googleusercontent.com/d/${driveId}`;
+  }
+  return trimmed;
+}
+
 export function getMenuItemImage(category: string, existing?: string): string {
-  if (existing) return existing;
+  if (existing) return normalizeImageUrl(existing);
   const c = category.toLowerCase();
   if (c.includes('pizza')) return IMAGES.pizza;
   if (c.includes('pasta')) return IMAGES.biriyani;
